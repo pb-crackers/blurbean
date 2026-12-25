@@ -1,0 +1,1 @@
+{"name":"veilpic","private":true,"type":"module","scripts":{"start":"python3 -m http.server 4178 -b 127.0.0.1 -d public","test":"node test.mjs"},"devDependencies":{"@mediapipe/tasks-vision":"0.10.32","playwright":"1.65.1"}}

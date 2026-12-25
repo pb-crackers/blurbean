@@ -1,0 +1,8 @@
+node_modules/
+.rustup/
+.cargo/
+rustup-init
+public/wasm/
+public/vision_bundle.mjs
+astronaut.png
+.wrangler/
