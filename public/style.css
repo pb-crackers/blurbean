@@ -74,3 +74,4 @@ body:has(#editor:not([hidden])) #story{display:none}
 #story .source{margin:4px 0}
 #story footer{border-top:1px solid #d7cfed;padding-top:26px;margin-top:40px;gap:5px;font-size:16px;color:#413856}
 #story footer svg{width:17px;transform:rotate(-9deg)}
+#story footer a{color:#5834bc;font-weight:650;text-underline-offset:3px}
