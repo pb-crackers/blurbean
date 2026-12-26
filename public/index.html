@@ -18,7 +18,8 @@
 <main>
 <section id="home">
 <h1>Hide faces. <em>Share freely.</em></h1>
-<p>Tap the faces you want to blur. We’ll replace the original metadata, too.</p>
+<p id="total" hidden><strong></strong> <span></span> across Veilpic</p>
+<p class="intro">Blur your kids’ faces and remove the original photo metadata right in your browser.</p>
 <div id="drop">
 <svg class="art" viewBox="0 0 220 150" aria-hidden="true">
 <g stroke="#252137" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
@@ -35,7 +36,6 @@
 <button id="choose" class="primary"><svg><use href="#up"/></svg>Choose photo</button>
 <small>JPG, PNG or WebP</small>
 </div>
-<p id="total" hidden><strong></strong> <span></span> across Veilpic</p>
 </section>
 <section id="editor" hidden>
 <h1>Who needs a blur?</h1><p id="hint">Tap a face to blur it or draw around a missed area.</p>
@@ -49,6 +49,20 @@
 <div role="status" id="status"></div>
 <footer><span><svg><use href="#shield"/></svg> No uploads</span><span><svg><use href="#face"/></svg> Local blur</span><span><svg><use href="#photo"/></svg> Metadata replaced</span></footer>
 </main>
+<section id="story" aria-labelledby="why">
+  <article>
+    <h2 id="why">Why <em>Veilpic?</em></h2>
+    <p>I love sharing photos of my daughter and me. But every time I wanted to post one, I’d open an editor, find an emoji and try to get it just the right size to cover her face.</p>
+    <p>Then there’s the part you can’t see. Even with an emoji over her face, a photo taken at home can still contain our GPS coordinates and the time I took it.</p>
+    <p>I made Veilpic so I could tap her face, blur it and save a copy without sharing those details.</p>
+    <h3>What happens to your photo?</h3>
+    <p>Your browser finds faces and softens the ones you choose. If it misses one, you can draw around it. Your photo stays on your device.</p>
+    <p>The new JPG drops the original GPS, timestamp, camera details and embedded thumbnail. Every copy gets the same made-up camera tags, <b>Generic</b> and <b>Cam&nbsp;001</b>. Your original stays untouched.</p>
+    <p>The first time you export a photo, your browser sends an empty request to update the counter. We store only the total.</p>
+    <a class="source" href="https://github.com/pb-crackers/veilpic#nerd-out" target="_blank" rel="noopener noreferrer">See how it works on GitHub ↗</a>
+    <footer>Made with love <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21 3 12C-3 5 7-2 12 6c5-8 15-1 9 6Z"/></svg> by Philip</footer>
+  </article>
+</section>
 <dialog aria-label="How privacy works">
 <div class="controls" aria-label="Privacy information" role="group">
 <button id="overview" aria-pressed="true" aria-controls="summary">Privacy</button>

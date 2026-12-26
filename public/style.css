@@ -1,8 +1,8 @@
 *{box-sizing:border-box}
 body{margin:0;color:#252137;background:#faf9f5 radial-gradient(#e6e3dc .85px,transparent 1px) 0 0/20px 20px;font:16px/1.5 system-ui,sans-serif;min-height:100svh}
-header,a,button,footer,span,.controls,label{display:flex;align-items:center;justify-content:center;gap:9px}
+header,header a,button,footer,span,.controls,label{display:flex;align-items:center;justify-content:center;gap:9px}
 header{justify-content:space-between;padding:26px 5%}
-a{font-size:26px;font-weight:820;letter-spacing:-1.3px;color:inherit;text-decoration:none}
+header a{font-size:26px;font-weight:820;letter-spacing:-1.3px;color:inherit;text-decoration:none}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 a img{transform:rotate(-7deg)}
 button{cursor:pointer;font:inherit;font-size:14px;font-weight:620;background:white;color:inherit;border:1px solid #dedbe4;padding:11px 17px;border-radius:40px}
@@ -10,12 +10,12 @@ button:hover{background:#f0ebff}
 button:disabled{opacity:.55;cursor:default}
 .primary{background:#6946d7;color:white;border:0;font-size:17px;padding:16px 30px;box-shadow:0 4px 0 #452b99}
 .primary:hover{background:#5938bf}
-main{text-align:center;padding:clamp(28px,8vh,110px) 18px 36px}
+main{text-align:center;padding:clamp(24px,4vh,64px) 18px 36px}
 h1,h2,p{margin:0}
 h1{font-size:clamp(38px,5.2vw,76px);line-height:1.1;letter-spacing:-.045em;font-weight:790}
 em{font-style:normal;color:#704ade}
 p{font-size:18px;letter-spacing:-.02em;margin:18px auto;color:#625f70}
-#drop{max-width:660px;margin:40px auto 0;border:2px dashed #b6a7eb;border-radius:32px;background:#fff;box-shadow:0 10px 40px #44308509;padding:32px 10px 36px}
+#drop{max-width:660px;margin:28px auto 0;border:2px dashed #b6a7eb;border-radius:32px;background:#fff;box-shadow:0 10px 40px #44308509;padding:32px 10px 36px}
 #drop.over{background:#eee9ff}
 .art{width:190px;height:auto;stroke:none}
 h2{font-size:25px;letter-spacing:-1px}
@@ -37,8 +37,8 @@ canvas{display:block;width:auto;height:auto;max-width:min(90vw,960px);max-height
 input{accent-color:#704ade;max-width:24vw}
 #status:not(:empty){margin:18px auto;color:#5c38a6;font-weight:600}
 @media(max-width:620px){
-header{padding:18px 4%}a{font-size:22px}#privacy{font-size:12px;padding:9px}
-main{padding-top:32px}h1{font-size:11vw}em{display:block}p{font-size:16px}
+header{padding:18px 4%}header a{font-size:22px}#privacy{font-size:12px;padding:9px}
+main{padding-top:32px}h1{font-size:11vw}h1 em{display:block}p{font-size:16px}
 #drop{margin-top:26px;padding:22px 0 26px}.art{width:150px}
 footer{gap:12px;font-size:12px}span{gap:4px}.controls{gap:9px}button{padding:10px 12px}
 }
@@ -48,13 +48,15 @@ footer{gap:12px;font-size:12px}span{gap:4px}.controls{gap:9px}button{padding:10p
 .drawing .mark{display:none}
 #stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:white;stroke-width:2px;fill:#704ade44;filter:drop-shadow(0 0 2px #34236e)}
 @media(max-width:620px){#editor .controls{gap:6px;margin:12px auto}#editor .controls button:not(.primary){padding:9px;font-size:13px}#editor p{margin:10px auto}}
-#total{font-size:15px;margin:22px auto 0}
-#total strong{color:#6946d7;font-variant-numeric:tabular-nums}
+#total{font-size:clamp(17px,2vw,24px);font-weight:600;color:#37314b;margin:14px auto 0;line-height:1.2;text-wrap:balance}
+#total[hidden]{display:block;visibility:hidden;height:1.82em}
+.intro{max-width:48ch;margin:12px auto 0;text-wrap:balance}
+#total strong{font-size:1.65em;line-height:1.1;vertical-align:-.08em;letter-spacing:-.04em;color:#6946d7;font-variant-numeric:tabular-nums}
 #total span{display:inline}
 dialog{max-height:90svh;overscroll-behavior:contain}
 dialog .controls{justify-content:flex-start;margin:0 0 20px;gap:8px}
 dialog p{margin:14px auto;font-size:15px}
-dialog a{font-size:15px;letter-spacing:0;color:#5834bc;justify-content:flex-start;margin:15px auto}
+dialog a,.source{display:inline-block;text-underline-offset:4px;font-weight:650;font-size:15px;letter-spacing:0;color:#5834bc;justify-content:flex-start;margin:15px auto}
 @media(max-width:620px){
   dialog{padding:20px}
   #editor button:not(.mark),#editor input{min-height:44px}
@@ -62,3 +64,13 @@ dialog a{font-size:15px;letter-spacing:0;color:#5834bc;justify-content:flex-star
   main{padding-top:18px}
   footer{margin-top:22px}
 }
+
+body:has(#editor:not([hidden])) #story{display:none}
+#story{background:#f1edff;border-top:1px solid #e2dcf4;margin-top:clamp(20px,6vh,80px);padding:clamp(42px,6vw,84px) 24px 32px}
+#story article{max-width:630px;margin:auto}
+#story h2{font-size:clamp(36px,4vw,52px);letter-spacing:-.04em;line-height:1.12}
+#story h3{font-size:clamp(22px,3vw,26px);letter-spacing:-.03em;margin:36px 0 0;line-height:1.25}
+#story p{color:#49435b;line-height:1.6;margin:14px 0}
+#story .source{margin:4px 0}
+#story footer{border-top:1px solid #d7cfed;padding-top:26px;margin-top:40px;gap:5px;font-size:16px;color:#413856}
+#story footer svg{width:17px;transform:rotate(-9deg)}
