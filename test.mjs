@@ -7,11 +7,23 @@ for (const engine of [chromium,webkit]) {
   try {
     const page = await browser.newPage({viewport:engine===webkit?{width:390,height:844}:{width:1200,height:850}})
     const requests = []
-    page.on('request',r=>requests.push([r.method(),r.url()]))
+    page.on('request',r=>requests.push([r.method(),r.url(),r.postDataBuffer()]))
     page.on('pageerror',console.error)
     page.on('console',m=>{if(m.type()==='error')console.log(m.text())})
     const site = process.env.SITE ?? 'http://127.0.0.1:4178'
+    const local = new URL(site).hostname === '127.0.0.1'
+    if (!local) await page.route('**/api/exports',route=>route.request().method()==='POST'
+      ? route.fulfill({json:{total:1}}) : route.continue())
     await page.goto(site)
+    await page.waitForSelector('#total',{timeout:8000})
+    const initial = await page.locator('#total strong').innerText()
+    await page.click('#privacy')
+    await page.click('#tech')
+    assert.ok(await page.isVisible('#details'))
+    assert.ok(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
+    await page.click('#overview')
+    await page.click('dialog form button')
+    assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
     const fixture = await readFile('astronaut.png')
     const pair = await page.evaluate(async bytes => {
       const image = await createImageBitmap(new Blob([new Uint8Array(bytes)]))
@@ -77,12 +89,61 @@ for (const engine of [chromium,webkit]) {
     assert.ok(!data.includes('PRIVATE_LOCATION'))
     assert.equal(data.readUInt16BE(4),62)
     assert.equal(data.toString('ascii',50,66),'Generic\0Cam 001\0')
-    assert.ok(requests.every(([method,url])=>method==='GET'&&url.startsWith(site+'/')))
+    if (local) await page.waitForFunction(value=>document.querySelector('#total strong').textContent!==value,initial,{timeout:4000})
+    const repeat = page.waitForEvent('download')
+    await page.click('#save')
+    await repeat
+    assert.ok(requests.every(([,url])=>url.startsWith(site+'/')))
+    assert.deepEqual(requests.filter(([method])=>method!=='GET'),[['POST',site+'/api/exports',null]])
     await page.click('#reset')
     await page.setInputFiles('#file',{name:'photo.jpg',mimeType:'image/jpeg',buffer:data})
     await page.waitForSelector('#editor')
     const after = await detail()
     for (const i of [0,1,3,4]) assert.ok(after[i]<before[i]*.35)
     assert.deepEqual(await page.locator('canvas').evaluate(c=>[c.width,c.height]),[640,320])
+    // Check preview coordinates against a full-size phone photo without sending test counts.
+    await page.click('#reset')
+    await page.route('**/api/exports',route=>route.abort())
+    await page.evaluate(async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width=4032
+      canvas.height=3024
+      const ctx=canvas.getContext('2d')
+      ctx.fillStyle='white'
+      ctx.fillRect(0,0,4032,3024)
+      ctx.fillStyle='black'
+      for (const x of [1008,3024]) ctx.fillRect(x-32,1400,64,224)
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve))
+      const transfer=new DataTransfer()
+      transfer.items.add(new File([blob],'large.png',{type:'image/png'}))
+      const input=document.querySelector('#file')
+      input.files=transfer.files
+      input.dispatchEvent(new Event('change'))
+    })
+    await page.waitForSelector('#editor')
+    assert.equal(await page.locator('canvas').evaluate(c=>c.width),1400)
+    await page.click('#draw')
+    const large = await page.locator('canvas').boundingBox()
+    await page.mouse.move(large.x+.64*large.width,large.y+.35*large.height)
+    await page.mouse.down()
+    for (const [x,y] of [[.85,.35],[.85,.65],[.64,.65]]) {
+      await page.mouse.move(large.x+x*large.width,large.y+y*large.height)
+    }
+    await page.mouse.up()
+    const exported=page.waitForEvent('download')
+    await page.click('#save')
+    const result=await readFile(await (await exported).path())
+    const [w,h,left,right]=await page.evaluate(async src=>{
+      const img=new Image()
+      img.src=src
+      await img.decode()
+      const ctx=document.createElement('canvas').getContext('2d')
+      return [img.width,img.height,...[1008,3024].map(x=>{
+        ctx.drawImage(img,x,1512,1,1,0,0,1,1)
+        return ctx.getImageData(0,0,1,1).data[0]
+      })]
+    },'data:image/jpeg;base64,'+result.toString('base64'))
+    assert.deepEqual([w,h],[4032,3024])
+    assert.ok(left<10 && right>100)
   } finally { await browser.close() }
 }

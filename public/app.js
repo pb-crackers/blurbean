@@ -1,10 +1,23 @@
+import {recordExport} from './counter.js'
 import {makeHead, prepareHeads} from './blur.js'
 const $ = selector => document.querySelector(selector)
-const canvas = $('canvas'), ctx = canvas.getContext('2d', {alpha:false})
+const canvas = $('canvas')
 const stage = $('#stage'), status = $('#status'), save = $('#save')
 const shapes = []
 let photo, detector, faces = [], busy = false
-$('#privacy').onclick = () => $('dialog').showModal()
+let counted = false
+function showDetails(technical) {
+  $('#overview').setAttribute('aria-pressed',!technical)
+  $('#tech').setAttribute('aria-pressed',technical)
+  $('#summary').hidden = technical
+  $('#details').hidden = !technical
+}
+$('#privacy').onclick = () => {
+  showDetails(false)
+  $('dialog').showModal()
+}
+$('#overview').onclick = () => showDetails(false)
+$('#tech').onclick = () => showDetails(true)
 $('#choose').onclick = () => $('#file').click()
 $('#file').onchange = event => load(event.target.files[0])
 for (const name of ['dragover','dragleave','drop']) {
@@ -15,17 +28,14 @@ for (const name of ['dragover','dragleave','drop']) {
   })
 }
 
-async function detect() {
+async function detect(scale) {
   if (!detector) {
     const {FaceDetector, FilesetResolver} = await import('./vision_bundle.mjs')
     detector = await FaceDetector.createFromOptions(await FilesetResolver.forVisionTasks('./wasm'), {
       baseOptions:{modelAssetPath:'./face.tflite'}, minDetectionConfidence:0.4
     })
   }
-  const preview = document.createElement('canvas')
-  const scale = Math.min(1, 1400 / Math.max(photo.width,photo.height))
-  preview.width = Math.max(1, Math.round(photo.width * scale))
-  preview.height = Math.max(1, Math.round(photo.height * scale))
+  const preview = canvas
   preview.getContext('2d').drawImage(photo,0,0,preview.width,preview.height)
   const found = []
   function scan(image,left,top) {
@@ -49,6 +59,7 @@ async function detect() {
   const cols = Math.ceil((width-tile.width)/(.65*side))
   const rows = Math.ceil((height-tile.height)/(.65*side))
   for (let row=0; row<=rows; row++) for (let col=0; col<=cols; col++) {
+    if (!col) await new Promise(resolve=>setTimeout(resolve,0))
     const left = Math.round((width-tile.width)*col/(cols||1))
     const top = Math.round((height-tile.height)*row/(rows||1))
     tile.getContext('2d').drawImage(preview,-left,-top)
@@ -69,9 +80,10 @@ async function load(file) {
   try {
     photo = await createImageBitmap(file)
     if (photo.width*photo.height > 32e6 || Math.max(photo.width,photo.height)>16384) throw Error()
-    canvas.width = photo.width
-    canvas.height = photo.height
-    const [detection, tracing] = await Promise.allSettled([detect(),prepareHeads()])
+    const scale = Math.min(1,1400/Math.max(photo.width,photo.height))
+    canvas.width = Math.max(1,Math.round(photo.width*scale))
+    canvas.height = Math.max(1,Math.round(photo.height*scale))
+    const [detection, tracing] = await Promise.allSettled([detect(scale),prepareHeads()])
     faces = detection.value ?? []
     if (!faces.length) status.textContent = 'Tap the photo to blur a missed face.'
     else if (tracing.status === 'rejected') status.textContent = 'Head tracing unavailable. Check the approximate blur areas.'
@@ -88,6 +100,7 @@ async function load(file) {
 }
 
 function reset() {
+  counted = false
   shapes.length = 0
   setDraw(false)
   photo?.close()
@@ -101,19 +114,28 @@ function reset() {
   status.textContent = ''
 }
 
+function paint(target) {
+  const ctx = target.getContext('2d')
+  ctx.setTransform(target.width/photo.width,0,0,target.height/photo.height,0,0)
+  ctx.fillStyle = 'white'
+  ctx.fillRect(0,0,photo.width,photo.height)
+  ctx.drawImage(photo,0,0)
+  const size = Number($('#size').value)
+  for (const face of faces) {
+    if (!face.on) continue
+    face.paint ??= makeHead(photo,face,faces)
+    face.paint(ctx,size)
+  }
+  for (const draw of shapes) draw(ctx,size)
+}
+
 function render() {
   if (status.textContent.startsWith("Copy ready")) status.textContent = ""
-  const {width:w,height:h} = canvas
-  ctx.fillStyle = 'white'
-  ctx.fillRect(0,0,w,h)
-  ctx.drawImage(photo,0,0)
+  const {width:w,height:h} = photo
+  paint(canvas)
   stage.replaceChildren(canvas)
   faces.forEach((face,i) => {
     const {x,y,on,r} = face
-    if (on) {
-      face.paint ??= makeHead(photo,face,faces)
-      face.paint(ctx,Number($('#size').value))
-    }
     const mark = document.createElement('button')
     mark.className = 'mark'
     mark.setAttribute('aria-label','Blur face '+(i+1))
@@ -128,7 +150,6 @@ function render() {
     }
     stage.append(mark)
   })
-  for (const paint of shapes) paint(ctx,Number($('#size').value))
   $('#undo').disabled = !shapes.length
   const n = faces.filter(f=>f.on).length + shapes.length
   $('#count').textContent = n+' blurred · '+(faces.some(f=>f.on && f.fallback)
@@ -157,7 +178,7 @@ function addPoint(event) {
   point.x = x
   point.y = y
   guide.firstChild.points.appendItem(point)
-  points.push([x*canvas.width/rect.width,y*canvas.height/rect.height])
+  points.push([x*photo.width/rect.width,y*photo.height/rect.height])
 }
 canvas.onpointerdown = event => {
   if (!stage.classList.contains('drawing') || !event.isPrimary || event.button !== 0) return
@@ -179,7 +200,7 @@ canvas.onpointerup = event => {
   if (!points || !event.isPrimary) return
   addPoint(event)
   const path = new Path2D()
-  let left=canvas.width, top=canvas.height, right=0, bottom=0
+  let left=photo.width, top=photo.height, right=0, bottom=0
   for (const [x,y] of points) {
     path.lineTo(x,y)
     left=Math.min(left,x); right=Math.max(right,x)
@@ -195,8 +216,8 @@ canvas.onpointerup = event => {
 }
 canvas.onclick = event => {
   if (stage.classList.contains('drawing')) return
-  const scale = canvas.width/canvas.clientWidth
-  faces.push({x:event.offsetX*scale,y:event.offsetY*scale,r:Math.min(canvas.width,canvas.height)*.105,on:true,manual:true})
+  const rect = canvas.getBoundingClientRect()
+  faces.push({x:event.offsetX*photo.width/rect.width,y:event.offsetY*photo.height/rect.height,r:Math.min(photo.width,photo.height)*.105,on:true,manual:true})
   status.textContent = ''
   render()
 }
@@ -209,7 +230,12 @@ save.onclick = async () => {
   $('#editor').inert = true
   status.textContent = 'Preparing your private copy…'
   try {
-    const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.97))
+    const output = document.createElement('canvas')
+    output.width = photo.width
+    output.height = photo.height
+    paint(output)
+    const blob = await new Promise(resolve=>output.toBlob(resolve,'image/jpeg',.97))
+    output.width = output.height = 1
     const {instance} = await WebAssembly.instantiateStreaming(fetch('./clean.wasm'))
     const {allocate,memory,clean} = instance.exports
     const input = new Uint8Array(await blob.arrayBuffer())
@@ -222,6 +248,10 @@ save.onclick = async () => {
     link.href = URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}))
     link.download = 'photo.jpg'
     link.click()
+    if (!counted) {
+      counted = true
+      recordExport()
+    }
     setTimeout(()=>URL.revokeObjectURL(link.href),30000)
     status.textContent = 'Copy ready · Original metadata replaced.'
   } catch {

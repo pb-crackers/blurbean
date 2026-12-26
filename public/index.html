@@ -35,6 +35,7 @@
 <button id="choose" class="primary"><svg><use href="#up"/></svg>Choose photo</button>
 <small>JPG, PNG or WebP</small>
 </div>
+<p id="total" hidden><strong></strong> <span></span> across Veilpic</p>
 </section>
 <section id="editor" hidden>
 <h1>Who needs a blur?</h1><p id="hint">Tap a face to blur it or draw around a missed area.</p>
@@ -48,10 +49,25 @@
 <div role="status" id="status"></div>
 <footer><span><svg><use href="#shield"/></svg> No uploads</span><span><svg><use href="#face"/></svg> Local blur</span><span><svg><use href="#photo"/></svg> Metadata replaced</span></footer>
 </main>
-<dialog><h2>How privacy works</h2>
-<p><b>On your device.</b> Your browser loads the detector and processes your photo locally. There’s no account, photo upload, analytics or saved project.</p>
-<p><b>Local blur.</b> Face detection and head tracing use AI models that run in this browser. Blur removes fine detail but can’t guarantee anonymity. The flattened JPG contains no hidden original layer. Check every face and reflection before sharing. Detection can miss faces.</p>
-<p><b>Fresh metadata.</b> The new JPG drops original tags like location, time and camera details. Every copy gets the same fictional camera information (Generic, Cam 001).</p>
-<p>Backgrounds, clothing and social accounts can still identify people. Sharing is never guaranteed anonymous.</p>
+<dialog aria-label="How privacy works">
+<div class="controls" aria-label="Privacy information" role="group">
+<button id="overview" aria-pressed="true" aria-controls="summary">Privacy</button>
+<button id="tech" aria-pressed="false" aria-controls="details">Nerd out</button>
+</div>
+<section id="summary">
+<h2>Your photo stays here</h2>
+<p>Your browser finds faces, applies the blur and makes the JPG. Veilpic never receives your photo, filename, face coordinates or metadata.</p>
+<p><b>Fresh metadata.</b> The copy drops GPS, capture time and camera details. Every export gets the same fictional camera tags (Generic, Cam 001).</p>
+<p><b>One shared count.</b> The first export per opened photo sends an empty request to add one. We store only the total. Cloudflare can see standard connection details like your IP address.</p>
+<p><b>Check before sharing.</b> Look for missed faces, reflections and identifying details. Blur can’t guarantee anonymity.</p>
+</section>
+<section id="details" hidden>
+<h2>Inside your browser</h2>
+<p><b>Find faces.</b> MediaPipe BlazeFace scans the whole photo and overlapping crops to catch smaller faces. The model runs locally and doesn’t identify people.</p>
+<p><b>Trace a head.</b> A second AI model, MediaPipe Selfie Multiclass, finds hair and facial skin. Draw lets you trace your own outline instead.</p>
+<p><b>Soften details.</b> Canvas reduces each crop to a 16 × 16 grid of average colors. Gaussian smoothing blends them, then we feather the edges.</p>
+<p><b>Save a new JPG.</b> Rust running as WebAssembly replaces the metadata on your device. The only export signal is an empty counter request.</p>
+<a href="https://github.com/pb-crackers/veilpic" target="_blank" rel="noopener noreferrer">Read the source on GitHub ↗</a>
+</section>
 <form method="dialog"><button class="primary">Got it</button></form></dialog>
 </body></html>

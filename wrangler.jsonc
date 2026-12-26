@@ -3,5 +3,8 @@
   "compatibility_date": "2026-12-25",
   "workers_dev": true,
   "preview_urls": false,
+  "main": "worker.js",
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "ExportCounter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ExportCounter"] }],
   "assets": { "directory": "./public" }
 }

@@ -48,3 +48,17 @@ footer{gap:12px;font-size:12px}span{gap:4px}.controls{gap:9px}button{padding:10p
 .drawing .mark{display:none}
 #stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:white;stroke-width:2px;fill:#704ade44;filter:drop-shadow(0 0 2px #34236e)}
 @media(max-width:620px){#editor .controls{gap:6px;margin:12px auto}#editor .controls button:not(.primary){padding:9px;font-size:13px}#editor p{margin:10px auto}}
+#total{font-size:15px;margin:22px auto 0}
+#total strong{color:#6946d7;font-variant-numeric:tabular-nums}
+#total span{display:inline}
+dialog{max-height:90svh;overscroll-behavior:contain}
+dialog .controls{justify-content:flex-start;margin:0 0 20px;gap:8px}
+dialog p{margin:14px auto;font-size:15px}
+dialog a{font-size:15px;letter-spacing:0;color:#5834bc;justify-content:flex-start;margin:15px auto}
+@media(max-width:620px){
+  dialog{padding:20px}
+  #editor button:not(.mark),#editor input{min-height:44px}
+  #editor canvas{max-height:45svh}
+  main{padding-top:18px}
+  footer{margin-top:22px}
+}
