@@ -104,17 +104,19 @@
 </section>
 <section id="story" aria-labelledby="why">
   <article>
-    <h2 id="why">Why <em>BlurBean?</em></h2>
-    <p>I love sharing photos of my daughter and me. But every time I wanted to post one, I’d open an editor, find an emoji and try to get it just the right size to cover her face.</p>
-    <p>Then there’s the part you can’t see. Even with an emoji over her face, a photo taken at home can still contain our GPS coordinates and the time I took it.</p>
-    <p>I made BlurBean so I could tap her face, blur it and save a copy without sharing those details.</p>
-    <h3>What Happens to Your Photo?</h3>
-    <p>Your browser finds faces and softens the ones you choose. If it misses one, you can draw around it. Your photo stays on your device.</p>
-    <p>The new JPG drops the original GPS, timestamp, camera details and embedded thumbnail. Every copy gets the same made-up camera tags, <b>Generic</b> and <b>Cam&nbsp;001</b>. Your original stays untouched.</p>
-    <p>Together we count each exported blur and each photo saved without location tags. Repeat saves of the same open photo don’t count twice.</p>
-    <a class="source" href="https://github.com/pb-crackers/blurbean#nerd-out" target="_blank" rel="noopener noreferrer">See How It Works on GitHub ↗</a>
-    <footer>Made with love <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21 3 12C-3 5 7-2 12 6c5-8 15-1 9 6Z"/></svg> by <a href="https://www.instagram.com/p.a.dougherty/" target="_blank" rel="noopener noreferrer">Phillip</a></footer>
+    <div>
+      <h2 id="why">Why <em>BlurBean?</em></h2>
+      <p>I love posting pictures of my daughter and me. There are some creeps out there, though, so I’d always end up sticking an emoji over her face.</p>
+      <p>I just wanted to tap her face and blur it. And I didn’t want to hand her photo over to some random website or chatbot that might save it or use it to train AI.</p>
+      <p>So I made BlurBean. It runs entirely in your browser. Your photo stays on your device. I never see it or store it.</p>
+      <p>BlurBean finds the faces and you tap the ones you want to blur. When you save a copy, the original pixels under the blur are gone. BlurBean also replaces the metadata so you don’t accidentally post your GPS coordinates.</p>
+    </div>
+    <figure>
+      <img src="./phillip-and-daughter.webp" width="768" height="1024" loading="lazy" alt="Phillip holding his daughter at a restaurant, her face blurred with BlurBean">
+      <svg viewBox="0 0 40 32" aria-hidden="true"><path d="M20 28Q-4 14 5 5Q12-1 20 11Q29-3 36 6Q42 15 20 28Z" fill="#b69aff" stroke="#252137" stroke-width="2.6"/></svg>
+    </figure>
   </article>
+  <footer>Made with love <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21 3 12C-3 5 7-2 12 6c5-8 15-1 9 6Z"/></svg> by <a href="https://www.instagram.com/p.a.dougherty/" target="_blank" rel="noopener noreferrer">Phillip</a></footer>
 </section>
 <dialog aria-label="How Privacy Works">
 <div class="controls" aria-label="Privacy Information" role="group">
@@ -125,7 +127,6 @@
 <h2>Your Photo Stays Here</h2>
 <p>Your browser finds faces, applies the blur and makes the JPG. BlurBean never receives your photo, filename, face coordinates or metadata.</p>
 <p><b>Fresh Metadata.</b> The copy drops GPS, capture time and camera details. Every export gets the same fictional camera tags (Generic, Cam 001).</p>
-<p><b>Community Totals.</b> Your browser sends the number of new blurs and whether this is the first export of the open photo. We store only the totals. Cloudflare can see standard connection details like your IP address.</p>
 <p><b>Check Before Sharing.</b> Look for missed faces, reflections and identifying details. Blur can’t guarantee anonymity.</p>
 </section>
 <section id="details" hidden>
@@ -133,7 +134,7 @@
 <p><b>Find Faces.</b> MediaPipe BlazeFace scans the whole photo and overlapping crops to catch smaller faces. The model runs locally and doesn’t identify people.</p>
 <p><b>Trace a Head.</b> A second AI model, MediaPipe Selfie Multiclass, finds hair and facial skin. Draw lets you trace your own outline instead.</p>
 <p><b>Soften Details.</b> Canvas reduces each crop to a 16 × 16 grid of average colors. Gaussian smoothing blends them, then we feather the edges.</p>
-<p><b>Save a New JPG.</b> Rust running as WebAssembly replaces the metadata on your device. The counter receives only the number of new blurs and a first-export flag.</p>
+<p><b>Save a New JPG.</b> Rust running as WebAssembly replaces the metadata on your device.</p>
 <a href="https://github.com/pb-crackers/blurbean" target="_blank" rel="noopener noreferrer">Read the Source on GitHub ↗</a>
 </section>
 <form method="dialog"><button class="primary">Got It</button></form></dialog>
