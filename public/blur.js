@@ -40,8 +40,7 @@ function outline(labels, face, faces, side) {
       if (!nearer) mask[p] = 1
     }
   }
-  face.fallback = skin < 800
-  if (face.fallback) {
+  if (skin < 800) {
     for (let p=0; p<mask.length; p++) {
       mask[p] = ((p%N-128)/57)**2 + ((Math.floor(p/N)-120)/72)**2 < 1
     }

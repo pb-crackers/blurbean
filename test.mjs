@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises'
 for (const engine of [chromium,webkit]) {
   const browser = await engine.launch(engine===chromium?{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']}: {})
   try {
-    const page = await browser.newPage({viewport:engine===webkit?{width:390,height:844}:{width:1200,height:850}})
+    const page = await browser.newPage({hasTouch:engine===webkit,viewport:engine===webkit?{width:390,height:844}:{width:1200,height:850}})
     const requests = []
     page.on('request',r=>requests.push([r.method(),r.url(),r.postDataBuffer()]))
     page.on('pageerror',console.error)
@@ -44,6 +44,17 @@ for (const engine of [chromium,webkit]) {
     const jpg = Buffer.from(pair,'base64')
     const tag = Buffer.from('Exif\0\0PRIVATE_LOCATION')
     const buffer = Buffer.concat([jpg.subarray(0,2),Buffer.from([255,225,0,tag.length+2]),tag,jpg.subarray(2)])
+    // Stub the OS sheet only. Exercise the real export path.
+    await page.evaluate(()=>{
+      Object.defineProperties(navigator,{
+        canShare:{value:({files})=>files.length===1 && files[0].type==='image/jpeg',configurable:true},
+        share:{value:async ({files})=>{
+          window.shared = files[0]
+          if (window.failShare) throw Error()
+          if (!window.confirmShare) throw new DOMException('Canceled','AbortError')
+        }}
+      })
+    })
     await page.setInputFiles('#file',{name:'private.jpg',mimeType:'image/jpeg',buffer})
     await page.waitForSelector('#editor')
     assert.ok(await page.isHidden('#story'))
@@ -70,20 +81,20 @@ for (const engine of [chromium,webkit]) {
     const drawn = await detail()
     assert.ok(drawn[0]<before[0]*.35)
     assert.equal(drawn[3],before[3])
-    assert.ok(await page.isEnabled('#save'))
+    await page.waitForSelector('#save:enabled')
     await page.click('#undo')
     assert.deepEqual(await detail(),before)
     assert.ok(await page.isDisabled('#save'))
     await page.click('#tap')
     await page.locator('.mark').first().click()
-    assert.doesNotMatch(await page.innerText('#count'),/Approximate/)
+    assert.equal(await page.innerText('#count'),'1 Face Blurred')
     const first = await detail()
     assert.equal([0,3].filter(i=>first[i]===before[i]).length,1)
     assert.equal(first[2],before[2])
     assert.equal(first[5],before[5])
     await page.locator('canvas').click({position:{x:30,y:30}})
     assert.equal(await page.locator('.mark[aria-pressed=true]').count(),2)
-    assert.match(await page.innerText('#count'),/Approximate/)
+    assert.equal(await page.innerText('#count'),'2 Faces Blurred')
     await page.click('#all')
     const normal = await detail()
     assert.equal(await page.locator('#size').count(),0)
@@ -97,37 +108,41 @@ for (const engine of [chromium,webkit]) {
     assert.deepEqual(await detail(),first)
     await page.click('#undo')
     assert.deepEqual(await detail(),before)
-    await page.click('#all')
-    // Stub the OS sheet only. The preview and shared File use the real export path.
-    await page.evaluate(()=>{
-      Object.defineProperties(navigator,{
-        canShare:{value:({files})=>files.length===1 && files[0].type==='image/jpeg',configurable:true},
-        share:{value:async ({files})=>{
-          window.shared = files[0]
-          if (!window.confirmShare) throw new DOMException('Canceled','AbortError')
-        }}
+    if (engine===webkit) {
+      // Hold a one-face render until the user has selected both faces.
+      const held = new Promise(resolve=>{
+        page.route('**/clean.wasm',route=>resolve(route),{times:1})
       })
-    })
-    await page.click('#preview')
-    await page.click('#share')
-    assert.match(await page.innerText('#instructions'),/canceled/)
-    assert.ok(requests.every(([method])=>method==='GET'))
-    await page.click('#back')
-    assert.equal(await page.locator('.mark[aria-pressed=true]').count(),2)
-    await page.click('#preview')
-    await page.evaluate(()=>{window.confirmShare=true})
-    await page.click('#share')
-    await page.waitForFunction(()=>document.querySelector('#instructions').textContent.includes('handed'))
-    const shared = await page.evaluate(async ()=>({
-      name:window.shared.name, bytes:Array.from(new Uint8Array(await window.shared.arrayBuffer()))
-    }))
-    assert.equal(shared.name,'photo.jpg')
-    await page.click('#back')
+      await page.locator('.mark').first().click()
+      const route = await held
+      await page.click('#all')
+      assert.ok(await page.isDisabled('#save'))
+      await route.continue()
+    } else await page.click('#all')
+    assert.equal(await page.locator('#copy,#preview,.zoom').count(),0)
+    let shared
+    if (engine===webkit) {
+      await page.waitForSelector('#save:enabled')
+      assert.equal(await page.innerText('#save'),'Save or Share')
+      await page.click('#save')
+      assert.ok(await page.evaluate(()=>!!window.shared))
+      assert.ok(requests.every(([method])=>method==='GET'))
+      assert.equal(await page.locator('.mark[aria-pressed=true]').count(),2)
+      await page.evaluate(()=>{window.confirmShare=true})
+      await Promise.all([page.waitForRequest(r=>r.method()==='POST'),page.click('#save')])
+      shared = await page.evaluate(async ()=>({
+        name:window.shared.name, bytes:Array.from(new Uint8Array(await window.shared.arrayBuffer()))
+      }))
+      assert.equal(shared.name,'photo.jpg')
+      await page.evaluate(()=>{window.failShare=true})
+      await page.click('#save')
+    }
+    assert.equal(await page.innerText('#save'),'Download')
     const download = page.waitForEvent('download',{timeout:6000})
     await page.click('#save')
     const file = await download
     const data = await readFile(await file.path())
-    assert.ok(data.equals(Buffer.from(shared.bytes)))
+    if (shared) assert.ok(data.equals(Buffer.from(shared.bytes)))
     assert.equal(file.suggestedFilename(),'photo.jpg')
     assert.ok(!data.includes('PRIVATE_LOCATION'))
     assert.equal(data.readUInt16BE(4),62)
@@ -144,6 +159,7 @@ for (const engine of [chromium,webkit]) {
     const after = await detail()
     for (const i of [0,1,3,4]) assert.ok(after[i]<before[i]*.35)
     assert.deepEqual(await page.locator('canvas').evaluate(c=>[c.width,c.height]),[640,320])
+    await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false}))
     // Check preview coordinates against a full-size phone photo without sending test counts.
     await page.click('#reset')
     await page.route('**/api/exports',route=>route.abort())
@@ -189,17 +205,14 @@ for (const engine of [chromium,webkit]) {
     assert.deepEqual([w,h],[4032,3024])
     assert.ok(left<10 && right>100)
     await page.click('#reset')
-    await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false}))
     await page.setInputFiles('#file','fixtures/red-blue.heic')
     await page.waitForSelector('#editor')
     await page.click('#tap')
     await page.locator('canvas').click({position:{x:32,y:32}})
-    await page.click('#preview')
-    await page.waitForSelector('#result')
-    assert.ok(await page.isHidden('#share'))
-    assert.equal(await page.locator('#result').evaluate(img=>img.naturalWidth),128)
+    await page.waitForSelector('#save:enabled')
+    assert.equal(await page.innerText('#save'),'Download')
     const fallback = page.waitForEvent('download')
-    await page.click('#download')
+    await page.click('#save')
     assert.equal((await fallback).suggestedFilename(),'photo.jpg')
   } finally { await browser.close() }
 }

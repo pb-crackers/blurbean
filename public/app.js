@@ -85,11 +85,10 @@ async function load(file) {
     const scale = Math.min(1,1400/Math.max(photo.width,photo.height))
     canvas.width = Math.max(1,Math.round(photo.width*scale))
     canvas.height = Math.max(1,Math.round(photo.height*scale))
-    const [detection, tracing] = await Promise.allSettled([detect(scale),prepareHeads()])
+    const [detection] = await Promise.allSettled([detect(scale),prepareHeads()])
     faces = detection.value ?? []
     setDraw(!faces.length)
-    if (!faces.length) status.textContent = 'No faces detected. Draw around the area you want to blur.'
-    else if (tracing.status === 'rejected') status.textContent = 'Head tracing unavailable. Check the approximate blur areas.'
+    if (!faces.length) status.textContent = 'No faces detected. Draw an area to blur.'
     else status.textContent = ''
     $('#home').hidden = true
     $('#editor').hidden = false
@@ -103,6 +102,7 @@ async function load(file) {
 }
 
 function reset() {
+  updateExport(false)
   counted = false
   edits.length = 0
   shapes = []
@@ -157,10 +157,8 @@ function render() {
   $('#undo').disabled = !edits.length
   const n = faces.filter(f=>f.on).length + shapes.length
   const label = shapes.length ? (n === 1 ? 'Area' : 'Areas') : (n === 1 ? 'Face' : 'Faces')
-  $('#count').textContent = n+' '+label+' Blurred · '+(faces.some(f=>f.on && f.fallback)
-    ? 'Approximate outline used. Check coverage.' : 'Check all faces before sharing.')
-  save.disabled = !n
-  $('#preview').disabled = save.disabled
+  $('#count').textContent = n+' '+label+' Blurred'
+  updateExport(n>0)
   $('#clear').disabled = !n
   $('#all').disabled = faces.every(f=>f.on)
 }
@@ -171,7 +169,6 @@ function setDraw(active) {
   stage.classList.toggle('drawing',active)
   $('#tap').setAttribute('aria-pressed',!active)
   $('#draw').setAttribute('aria-pressed',active)
-  $('#hint').textContent = active ? 'Trace an area to blur it. Use two fingers to zoom or pan.' : 'Tap a face to blur it. Pinch to zoom or drag to pan.'
 }
 $('#tap').onclick = () => setDraw(false)
 $('#draw').onclick = () => setDraw(true)
@@ -199,17 +196,27 @@ function setZoom(value, x=0, y=0) {
   panY = Math.max(-limitY,Math.min(limitY,y))
   view.style.transform = 'translate('+panX+'px,'+panY+'px) scale('+zoom+')'
   stage.classList.toggle('zoomed',zoom>1)
-  $('#fit').textContent = +zoom.toFixed(1)+'×'
-  $('#fit').disabled = $('#zoomOut').disabled = zoom === 1
-  $('#zoomIn').disabled = zoom === 6
 }
-$('#zoomIn').onclick = () => {
-  const factor = Math.min(2,6/zoom)
-  setZoom(zoom*factor,panX*factor,panY*factor)
+function zoomAt(value,anchor) {
+  const next = Math.max(1,Math.min(6,value))
+  const rect = stage.getBoundingClientRect()
+  const x = anchor.clientX-rect.left-rect.width/2
+  const y = anchor.clientY-rect.top-rect.height/2
+  setZoom(next,x+(panX-x)*next/zoom,y+(panY-y)*next/zoom)
 }
-$('#zoomOut').onclick = () => setZoom(zoom/2,panX/2,panY/2)
-$('#fit').onclick = () => setZoom(1)
+stage.addEventListener('wheel',event=>{
+  if (!event.deltaY || (zoom===1 && event.deltaY>0) || (zoom===6 && event.deltaY<0)) return
+  event.preventDefault()
+  const delta = event.deltaY*(event.deltaMode ? 16 : 1)
+  zoomAt(zoom*Math.exp(-delta*(event.ctrlKey ? .01 : .002)),event)
+},{passive:false})
 stage.onkeydown = event => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return
+  if (event.key==='0') return setZoom(1)
+  if (['+','=','-'].includes(event.key)) {
+    const factor = event.key==='-' ? .5 : Math.min(2,6/zoom)
+    return setZoom(zoom*factor,panX*factor,panY*factor)
+  }
   const step = {ArrowLeft:[48,0],ArrowRight:[-48,0],ArrowUp:[0,48],ArrowDown:[0,-48]}[event.key]
   if (zoom>1 && step) {
     event.preventDefault()
@@ -238,12 +245,7 @@ stage.onpointermove = event => {
   if (pointers.size === 2) {
     const other = [...pointers.values()].find(p=>p!==last)
     const distance = p=>Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY)
-    const next = Math.max(1,Math.min(6,zoom*distance(event)/Math.max(1,distance(last))))
-    const rect = stage.getBoundingClientRect()
-    // Keep the stationary finger over the same point while the other moves.
-    const x = other.clientX-rect.left-rect.width/2
-    const y = other.clientY-rect.top-rect.height/2
-    setZoom(next,x+(panX-x)*next/zoom,y+(panY-y)*next/zoom)
+    zoomAt(zoom*distance(event)/Math.max(1,distance(last)),other)
   } else if (zoom>1) {
     if (!moved && Math.hypot(dx,dy)<5) return
     moved = true
@@ -313,10 +315,6 @@ $('#reset').onclick = reset
 $('#all').onclick = () => { remember(); faces.forEach(f=>f.on=true); render() }
 $('#clear').onclick = () => { remember(); shapes.length = 0; faces = faces.filter(f=>!f.manual); faces.forEach(f=>f.on=false); render() }
 
-const preview = $('#preview'), copy = $('#copy'), resultImage = $('#result')
-const share = $('#share'), instructions = $('#instructions')
-let prepared
-
 function countExport() {
   if (counted) return
   counted = true
@@ -332,73 +330,82 @@ function download(file) {
   countExport()
 }
 
-async function exportPhoto(event) {
-  const showPreview = event.currentTarget === preview
-  $('#editor').inert = true
-  status.textContent = 'Preparing your private copy…'
-  try {
-    const output = document.createElement('canvas')
-    output.width = photo.width
-    output.height = photo.height
-    paint(output)
-    const blob = await new Promise(resolve=>output.toBlob(resolve,'image/jpeg',.97))
-    output.width = output.height = 1
-    const {instance} = await WebAssembly.instantiateStreaming(fetch('./clean.wasm'))
-    const {allocate,memory,clean} = instance.exports
-    const input = new Uint8Array(await blob.arrayBuffer())
-    const ptr = allocate(input.length)
-    new Uint8Array(memory.buffer,ptr,input.length).set(input)
-    const result = clean(ptr,input.length)
-    if (!result) throw Error()
-    const bytes = new Uint8Array(memory.buffer,Number(result & 0xffffffffn),Number(result>>32n))
-    const file = new File([bytes],'photo.jpg',{type:'image/jpeg'})
-    if (!showPreview) {
-      download(file)
-      status.textContent = 'Download requested. Original metadata replaced.'
-      return
-    }
-    prepared = file
-    resultImage.src = URL.createObjectURL(file)
-    share.hidden = !navigator.share || !navigator.canShare?.({files:[file]})
-    instructions.textContent = share.hidden
-      ? 'Press and hold the photo for image options, or download the JPG.'
-      : 'Tap Share Photo, then choose Save Image or your photos app if available.'
-    status.textContent = ''
-    copy.showModal()
-    copy.scrollTop = 0
-  } catch {
-    status.textContent = 'Couldn’t verify the JPG. Nothing was downloaded. Try another browser.'
-  } finally {
-    $('#editor').inert = false
+async function createFile() {
+  const output = document.createElement('canvas')
+  output.width = photo.width
+  output.height = photo.height
+  paint(output)
+  const blob = await new Promise(resolve=>output.toBlob(resolve,'image/jpeg',.97))
+  output.width = output.height = 1
+  const {instance} = await WebAssembly.instantiateStreaming(fetch('./clean.wasm'))
+  const {allocate,memory,clean} = instance.exports
+  const input = new Uint8Array(await blob.arrayBuffer())
+  const ptr = allocate(input.length)
+  new Uint8Array(memory.buffer,ptr,input.length).set(input)
+  const result = clean(ptr,input.length)
+  if (!result) throw Error()
+  const bytes = new Uint8Array(memory.buffer,Number(result & 0xffffffffn),Number(result>>32n))
+  return new File([bytes],'photo.jpg',{type:'image/jpeg'})
+}
+
+let revision = 0, timer, prepared, rendering = Promise.resolve()
+const label = $('#save span')
+function showAction(share) {
+  save.classList.toggle('sharing',share)
+  label.textContent = share ? 'Save or Share' : 'Download'
+}
+
+// Prepare mobile exports before the tap so the OS sheet keeps user activation.
+function updateExport(enabled) {
+  const id = ++revision
+  clearTimeout(timer)
+  prepared = null
+  const mobile = matchMedia('(pointer: coarse)').matches && navigator.share && navigator.canShare
+  showAction(!!mobile)
+  save.disabled = !enabled || !!mobile
+  if (enabled && mobile) {
+    // Keep only one full-size render in flight, even during rapid edits.
+    timer = setTimeout(()=>{
+      rendering = rendering.then(async ()=>{
+        if (id!==revision) return
+        label.textContent = 'Preparing Photo…'
+        try {
+          const file = await createFile()
+          if (id!==revision) return
+          prepared = file
+          showAction(navigator.canShare({files:[file]}))
+        } catch {
+          if (id===revision) showAction(false)
+        } finally {
+          if (id===revision) save.disabled = false
+        }
+      })
+    },180)
   }
 }
 
-save.onclick = preview.onclick = exportPhoto
-$('#back').onclick = () => copy.close()
-copy.onclose = () => {
-  URL.revokeObjectURL(resultImage.src)
-  resultImage.removeAttribute('src')
-  prepared = null
-}
-$('#download').onclick = () => {
-  download(prepared)
-  instructions.textContent = 'Download requested. Check your browser’s downloads.'
-}
-// The system sheet needs a fresh tap after the asynchronous full-size render.
-share.onclick = async () => {
-  const file = prepared
-  share.disabled = true
+save.onclick = async () => {
+  const id = revision
+  status.textContent = ''
+  save.disabled = true
+  const sharing = save.classList.contains('sharing')
   try {
-    await navigator.share({files:[file]})
-    if (prepared !== file) return
-    countExport()
-    instructions.textContent = 'Photo handed to the system. Check your chosen destination.'
+    if (sharing) {
+      await navigator.share({files:[prepared]})
+      if (id===revision) countExport()
+    } else {
+      if (!prepared) label.textContent = 'Preparing Photo…'
+      const file = prepared || await createFile()
+      if (id===revision) download(file)
+    }
   } catch (error) {
-    if (prepared !== file) return
-    instructions.textContent = error.name === 'AbortError'
-      ? 'Sharing canceled. Your edits are still here.'
-      : 'Sharing unavailable. Press and hold the photo or download the JPG.'
+    if (id!==revision || error.name==='AbortError') return
+    showAction(false)
+    status.textContent = sharing ? 'Sharing unavailable. Download the photo instead.' : 'Couldn’t prepare the JPG. Try again.'
   } finally {
-    share.disabled = false
+    if (id===revision) {
+      if (!sharing) showAction(false)
+      save.disabled = false
+    }
   }
 }

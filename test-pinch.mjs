@@ -20,8 +20,14 @@ try {
     await touch('touchEnd')
     assert.ok((await page.locator('canvas').boundingBox()).width>box.width*3)
     assert.ok(await page.isDisabled('#undo'),'Pinching must not edit a face or draw a shape')
-    await page.tap('#fit')
-    assert.ok(await page.isDisabled('#zoomOut'))
+    await page.focus('#stage')
+    await page.keyboard.press('0')
+    assert.ok(Math.abs((await page.locator('canvas').boundingBox()).width-box.width)<1)
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+    await page.mouse.wheel(0,-200)
+    await page.waitForFunction(w=>document.querySelector('canvas').getBoundingClientRect().width>w*1.2,box.width)
+    await page.keyboard.press('-')
+    assert.ok(Math.abs((await page.locator('canvas').boundingBox()).width-box.width)<1)
   }
 } finally {
   await browser.close()
