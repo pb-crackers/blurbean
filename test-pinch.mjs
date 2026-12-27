@@ -7,6 +7,9 @@ try {
   await page.goto(process.env.SITE ?? 'http://127.0.0.1:4178')
   await page.setInputFiles('#file','astronaut.png')
   await page.waitForSelector('#editor')
+  assert.equal(await page.locator('#editor h1').count(),0)
+  assert.ok((await page.locator('#stage').boundingBox()).width >= 365)
+  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
   const cdp = await page.context().newCDPSession(page)
   for (const mode of ['#tap','#draw']) {
     await page.tap(mode)
