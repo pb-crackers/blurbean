@@ -7,7 +7,7 @@ const stage = $('#stage'), status = $('#status'), save = $('#save')
 const view = $('#photoView'), edits = []
 let shapes = []
 let photo, detector, faces = [], busy = false
-let counted = false
+const counted = new Set()
 function showDetails(technical) {
   $('#overview').setAttribute('aria-pressed',!technical)
   $('#tech').setAttribute('aria-pressed',technical)
@@ -47,7 +47,7 @@ async function detect(scale) {
       const r = Math.max(b.width,b.height)*.68/scale
       if (image !== preview && (categories[0].score < .56 || r*scale > image.width*.31)) continue
       if (!found.some(f=>Math.hypot(x-f.x,y-f.y)<Math.max(f.r,r)*.8)) {
-        found.push({x,y,r,on:false})
+        found.push({id:Symbol(),x,y,r,on:false})
       }
     }
   }
@@ -103,7 +103,7 @@ async function load(file) {
 
 function reset() {
   updateExport(false)
-  counted = false
+  counted.clear()
   edits.length = 0
   shapes = []
   pointers.clear()
@@ -133,6 +133,11 @@ function paint(target) {
   for (const draw of shapes) draw(ctx)
 }
 
+// Face IDs survive undo snapshots. Drawn masks already have stable identities.
+function activeBlurs() {
+  return faces.filter(face=>face.on).map(face=>face.id).concat(shapes)
+}
+
 function render() {
   const {width:w,height:h} = photo
   paint(canvas)
@@ -155,7 +160,7 @@ function render() {
     view.append(mark)
   })
   $('#undo').disabled = !edits.length
-  const n = faces.filter(f=>f.on).length + shapes.length
+  const n = activeBlurs().length
   const label = shapes.length ? (n === 1 ? 'Area' : 'Areas') : (n === 1 ? 'Face' : 'Faces')
   $('#count').textContent = n+' '+label+' Blurred'
   updateExport(n>0)
@@ -308,7 +313,7 @@ canvas.onclick = event => {
   if (stage.classList.contains('drawing')) return
   const rect = canvas.getBoundingClientRect()
   remember()
-  faces.push({x:(event.clientX-rect.left)*photo.width/rect.width,y:(event.clientY-rect.top)*photo.height/rect.height,r:Math.min(photo.width,photo.height)*.105,on:true,manual:true})
+  faces.push({id:Symbol(),x:(event.clientX-rect.left)*photo.width/rect.width,y:(event.clientY-rect.top)*photo.height/rect.height,r:Math.min(photo.width,photo.height)*.105,on:true,manual:true})
   render()
 }
 $('#reset').onclick = reset
@@ -316,9 +321,9 @@ $('#all').onclick = () => { remember(); faces.forEach(f=>f.on=true); render() }
 $('#clear').onclick = () => { remember(); shapes.length = 0; faces = faces.filter(f=>!f.manual); faces.forEach(f=>f.on=false); render() }
 
 function countExport() {
-  if (counted) return
-  counted = true
-  recordExport()
+  const before = counted.size
+  for (const blur of activeBlurs()) counted.add(blur)
+  if (counted.size>before) recordExport(counted.size-before)
 }
 
 function download(file) {
