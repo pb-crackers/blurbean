@@ -6,3 +6,5 @@ public/wasm/
 public/vision_bundle.mjs
 astronaut.png
 .wrangler/
+public/libheif-bundle.mjs
+public/libheif-license.txt
