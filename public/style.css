@@ -28,13 +28,21 @@ dialog p{font-size:16px}
 dialog::backdrop{background:#20183275}
 main:has(#editor:not([hidden])){padding-top:0}
 #editor h1{font-size:36px}
-#stage{position:relative;margin:auto;width:fit-content;overflow:hidden;border-radius:15px;cursor:crosshair;touch-action:manipulation}
+#stage{position:relative;margin:auto;width:fit-content;overflow:clip;border-radius:15px;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:auto;height:auto;max-width:min(90vw,960px);max-height:52svh}
 .mark,.mark:hover{position:absolute;border:0;background:transparent;transform:translate(-50%,-50%);padding:0;border-radius:20%}
 .mark[aria-pressed=false]{outline:2px dashed white;box-shadow:0 0 0 2px #413369}
 .mark:focus-visible{outline:3px solid #704ade}
 .controls{gap:16px;margin:18px auto;font-size:14px;flex-wrap:wrap}
-input{accent-color:#704ade;max-width:24vw}
+#photoView{position:relative}
+#stage.zoomed:not(.drawing){cursor:grab}
+#stage.zoomed:not(.drawing):active{cursor:grabbing}
+#editor button:not(.mark){min-height:44px}
+.zoom{display:flex}
+#editor .zoom button{width:44px;padding:0;font-size:20px}
+#editor #fit{width:48px;font-size:14px;border-radius:0;border-inline:none;font-variant-numeric:tabular-nums}
+#zoomIn{border-radius:0 24px 24px 0}
+#zoomOut{border-radius:24px 0 0 24px}
 #status:not(:empty){margin:18px auto;color:#5c38a6;font-weight:600}
 @media(max-width:620px){
 header{padding:18px 4%}header a{font-size:22px}#privacy{font-size:12px;padding:9px}
@@ -44,7 +52,6 @@ footer{gap:12px;font-size:12px}span{gap:4px}.controls{gap:9px}button{padding:10p
 }
 
 .controls [aria-pressed=true]{color:#5834bc;background:#eee8ff;border-color:#af98ff}
-#stage.drawing{touch-action:none;user-select:none}
 .drawing .mark{display:none}
 #stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:white;stroke-width:2px;fill:#704ade44;filter:drop-shadow(0 0 2px #34236e)}
 @media(max-width:620px){#editor .controls{gap:6px;margin:12px auto}#editor .controls button:not(.primary){padding:9px;font-size:13px}#editor p{margin:10px auto}}
@@ -59,7 +66,6 @@ dialog p{margin:14px auto;font-size:15px}
 dialog a,.source{display:inline-block;text-underline-offset:4px;font-weight:650;font-size:15px;letter-spacing:0;color:#5834bc;justify-content:flex-start;margin:15px auto}
 @media(max-width:620px){
   dialog{padding:20px}
-  #editor button:not(.mark),#editor input{min-height:44px}
   #editor canvas{max-height:45svh}
   main{padding-top:18px}
   footer{margin-top:22px}

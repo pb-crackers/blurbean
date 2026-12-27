@@ -38,10 +38,14 @@
 </div>
 </section>
 <section id="editor" hidden>
-<h1>Who needs a blur?</h1><p id="hint">Tap a face to blur it or draw around a missed area.</p>
-<div class="controls"><button id="tap" aria-pressed="true"><svg><use href="#face"/></svg>Faces</button><button id="draw" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1Z M14 6l4 4"/></svg>Draw</button><button id="undo" disabled>Undo shape</button></div>
-<div id="stage"><canvas></canvas></div>
-<div class="controls"><button id="all">Blur all</button><label>Size <input type="range" min="1" max="2.5" step=".05" value="1" id="size"></label><button id="clear">Clear</button></div>
+<h1>Who Needs a Blur?</h1><p id="hint">Tap a face to blur it or draw around a missed area.</p>
+<div class="controls"><button id="tap" aria-pressed="true"><svg><use href="#face"/></svg>Faces</button><button id="draw" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1Z M14 6l4 4"/></svg>Draw</button><div class="zoom" role="group" aria-label="Photo Zoom">
+<button id="zoomOut" aria-label="Zoom Out" disabled>−</button>
+<button id="fit" aria-label="Reset Zoom" disabled>1×</button>
+<button id="zoomIn" aria-label="Zoom In">+</button>
+</div></div>
+<div id="stage" tabindex="0" role="group" aria-label="Photo Editor" aria-describedby="hint"><div id="photoView"><canvas></canvas></div></div>
+<div class="controls"><button id="all">Blur All</button><button id="undo" disabled>Undo</button><button id="clear">Clear</button></div>
 <p id="count" aria-live="polite"></p>
 <div class="controls" id="exports">
   <button id="preview" disabled><svg><use href="#up"/></svg>Save or Share</button>
