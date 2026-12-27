@@ -27,10 +27,11 @@ footer svg,#privacy svg{color:#704ade}
 dialog{width:min(460px,95vw);border:0;border-radius:24px;color:inherit;padding:28px}
 dialog p{font-size:16px}
 dialog::backdrop{background:#20183275}
-main:has(#editor:not([hidden])){padding-top:0}
-#editor h1{font-size:36px}
+body:has(#editor:not([hidden])) header{padding-block:12px}
+main:has(#editor:not([hidden])){padding:0 12px 24px}
+#editor .controls:first-child{margin-top:0}
 #stage{position:relative;margin:auto;width:fit-content;overflow:clip;border-radius:15px;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{display:block;width:auto;height:auto;max-width:min(90vw,960px);max-height:52svh}
+canvas{display:block;width:auto;height:auto;max-width:min(100vw - 24px,1280px);max-height:clamp(55svh,100svh - 320px,72svh)}
 .mark,.mark:hover{position:absolute;border:0;background:transparent;transform:translate(-50%,-50%);padding:0;border-radius:20%}
 .mark[aria-pressed=false]{outline:2px dashed white;box-shadow:0 0 0 2px #413369}
 .mark:focus-visible{outline:3px solid #704ade}
@@ -65,11 +66,15 @@ dialog p{margin:14px auto;font-size:15px}
 dialog a,.source{display:inline-block;text-underline-offset:4px;font-weight:650;font-size:15px;letter-spacing:0;color:#5834bc;justify-content:flex-start;margin:15px auto}
 @media(max-width:620px){
   dialog{padding:20px}
-  #editor canvas{max-height:45svh}
+  #editor canvas{max-height:clamp(55svh,100svh - 290px,72svh)}
   main{padding-top:18px}
   footer{margin-top:22px}
 }
 
+@media(max-height:640px){
+  #editor .controls,#editor p{margin-block:6px}
+  body:has(#editor:not([hidden])) header{padding-block:6px}
+}
 body:has(#editor:not([hidden])) #story{display:none}
 #story{background:#f1edff;border-top:1px solid #e2dcf4;margin-top:clamp(20px,6vh,80px);padding:clamp(42px,6vw,84px) 24px 32px}
 #story article{max-width:630px;margin:auto}
