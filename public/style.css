@@ -4,7 +4,8 @@ header,header a,button,footer,span,.controls,label{display:flex;align-items:cent
 header{justify-content:space-between;padding:26px 5%}
 header a{font-size:26px;font-weight:820;letter-spacing:-1.3px;color:inherit;text-decoration:none}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-a img{transform:rotate(-7deg)}
+header img{width:46px;height:46px}
+#home h1{font-size:clamp(36px,4.25vw,72px)}
 button{cursor:pointer;font:inherit;font-size:14px;font-weight:620;background:white;color:inherit;border:1px solid #dedbe4;padding:11px 17px;border-radius:40px}
 button:hover{background:#f0ebff}
 button:disabled{opacity:.55;cursor:default}
@@ -44,9 +45,11 @@ canvas{display:block;width:auto;height:auto;max-width:min(90vw,960px);max-height
 #zoomIn{border-radius:0 24px 24px 0}
 #zoomOut{border-radius:24px 0 0 24px}
 #status:not(:empty){margin:18px auto;color:#5c38a6;font-weight:600}
+@media(max-width:865px){#home h1 em{display:block}}
+@media(max-width:360px){#privacy svg{display:none}}
 @media(max-width:620px){
-header{padding:18px 4%}header a{font-size:22px}#privacy{font-size:12px;padding:9px}
-main{padding-top:32px}h1{font-size:11vw}h1 em{display:block}p{font-size:16px}
+header{padding:18px 4%}header a{font-size:clamp(19px,5.6vw,22px);gap:4px}header img{width:38px;height:38px}#home h1{font-size:8.8vw}#privacy{font-size:12px;padding:9px;white-space:nowrap;gap:5px}
+main{padding-top:32px}p{font-size:16px}
 #drop{margin-top:26px;padding:22px 0 26px}.art{width:150px}
 footer{gap:12px;font-size:12px}span{gap:4px}.controls{gap:9px}button{padding:10px 12px}
 }

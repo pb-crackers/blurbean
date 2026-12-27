@@ -1,10 +1,12 @@
 <img src="public/logo.svg" alt="" width="64">
 
-# Veilpic
+# BlurBean
 
-[Open Veilpic](https://veilpic.pdougher9.workers.dev)
+**Share the Moment. Protect Their Privacy.**
 
-Blur your children's faces before sharing a photo. Veilpic runs in your browser, with no sign-in and no photo uploads.
+[Open BlurBean](https://veilpic.pdougher9.workers.dev)
+
+Blur your children's faces before sharing a photo. BlurBean runs in your browser, with no sign-in and no photo uploads.
 
 1. **Choose Photo** opens a JPG, PNG, WebP or HEIC/HEIF image.
 2. Tap individual faces or choose **Blur All**. Pinch to zoom and pan with two fingers. Tap the zoom level to fit the photo again.
@@ -29,7 +31,7 @@ The count is approximate. It starts when the counter goes live, refreshes every 
 
 **Review before sharing.** Local AI can miss faces. Blur is a visual privacy aid and cannot guarantee anonymity. Clothing, reflections, backgrounds and the account that posts the photo can still identify people.
 
-HEIC/HEIF opens with the native browser decoder when available. Otherwise Veilpic loads [libheif-js](https://github.com/catdad-experiments/libheif-js) from the same site and decodes the primary still image in a local worker. Live Photo motion and HDR are not preserved.
+HEIC/HEIF opens with the native browser decoder when available. Otherwise BlurBean loads [libheif-js](https://github.com/catdad-experiments/libheif-js) from the same site and decodes the primary still image in a local worker. Live Photo motion and HDR are not preserved.
 
 Supports images up to 32 megapixels and 16,384 pixels per side. Transparent areas become white.
 
@@ -63,7 +65,7 @@ flowchart TD
 | Apply blur | [The blur code](public/blur.js) averages a crop into a 16 × 16 grid of colors, applies Gaussian smoothing and blends it along the mask. This discards detail but retains coarse colors and shape. |
 | Export | The browser renders the masks over the original at full resolution and encodes a new JPG at quality 0.97. [Rust compiled to WebAssembly](clean.rs) removes JPEG application and comment segments in place and inserts the fixed camera tags. Unsupported encodings stop the download. |
 
-Edits use a preview up to 1,400 pixels on its longest side. For a 4032 × 3024 photo, the preview canvas holds about 5.6 MiB of RGBA pixels versus 46.5 MiB at full size. The original stays in memory for export until reset or page closure. Veilpic doesn't save it to browser storage.
+Edits use a preview up to 1,400 pixels on its longest side. For a 4032 × 3024 photo, the preview canvas holds about 5.6 MiB of RGBA pixels versus 46.5 MiB at full size. The original stays in memory for export until reset or page closure. BlurBean doesn't save it to browser storage.
 
 ### Verify the network traffic
 
@@ -100,4 +102,4 @@ The browser suite stubs the OS share sheet to check cancellation, fallback, coun
 
 The HEIF fallback uses [libheif](https://github.com/strukturag/libheif) via libheif-js. The install script copies its license to `public/libheif-license.txt`.
 
-Veilpic uses Google MediaPipe Tasks Vision, distributed under the [Apache License 2.0](public/mediapipe-license.txt).
+BlurBean uses Google MediaPipe Tasks Vision, distributed under the [Apache License 2.0](public/mediapipe-license.txt).
