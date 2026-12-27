@@ -1,3 +1,4 @@
+import {openPhoto, isHeic, isSupportedSize} from './heic.js'
 import {recordExport} from './counter.js'
 import {makeHead, prepareHeads} from './blur.js'
 const $ = selector => document.querySelector(selector)
@@ -71,15 +72,15 @@ async function detect(scale) {
 async function load(file) {
   if (!file || busy || photo) return
   $('#file').value = ''
-  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
-    status.textContent = 'Choose a JPG, PNG or WebP photo.'
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type) && !isHeic(file)) {
+    status.textContent = 'Choose a JPG, PNG, WebP or HEIC photo.'
     return
   }
   busy = $('#choose').disabled = true
   status.textContent = 'Finding faces on this device…'
   try {
-    photo = await createImageBitmap(file)
-    if (photo.width*photo.height > 32e6 || Math.max(photo.width,photo.height)>16384) throw Error()
+    photo = await openPhoto(file)
+    if (!isSupportedSize(photo.width,photo.height)) throw Error()
     const scale = Math.min(1,1400/Math.max(photo.width,photo.height))
     canvas.width = Math.max(1,Math.round(photo.width*scale))
     canvas.height = Math.max(1,Math.round(photo.height*scale))
@@ -226,7 +227,27 @@ $('#reset').onclick = reset
 $('#all').onclick = () => { faces.forEach(f=>f.on=true); render() }
 $('#clear').onclick = () => { shapes.length = 0; faces = faces.filter(f=>!f.manual); faces.forEach(f=>f.on=false); render() }
 
-save.onclick = async () => {
+const preview = $('#preview'), copy = $('#copy'), resultImage = $('#result')
+const share = $('#share'), instructions = $('#instructions')
+let prepared
+
+function countExport() {
+  if (counted) return
+  counted = true
+  recordExport()
+}
+
+function download(file) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(file)
+  link.download = file.name
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  countExport()
+}
+
+async function exportPhoto(event) {
+  const showPreview = event.currentTarget === preview
   $('#editor').inert = true
   status.textContent = 'Preparing your private copy…'
   try {
@@ -244,19 +265,54 @@ save.onclick = async () => {
     const result = clean(ptr,input.length)
     if (!result) throw Error()
     const bytes = new Uint8Array(memory.buffer,Number(result & 0xffffffffn),Number(result>>32n))
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}))
-    link.download = 'photo.jpg'
-    link.click()
-    if (!counted) {
-      counted = true
-      recordExport()
+    const file = new File([bytes],'photo.jpg',{type:'image/jpeg'})
+    if (!showPreview) {
+      download(file)
+      status.textContent = 'Download requested. Original metadata replaced.'
+      return
     }
-    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
-    status.textContent = 'Copy ready · Original metadata replaced.'
+    prepared = file
+    resultImage.src = URL.createObjectURL(file)
+    share.hidden = !navigator.share || !navigator.canShare?.({files:[file]})
+    instructions.textContent = share.hidden
+      ? 'Press and hold the photo for image options, or download the JPG.'
+      : 'Tap Share Photo, then choose Save Image or your photos app if available.'
+    status.textContent = ''
+    copy.showModal()
+    copy.scrollTop = 0
   } catch {
     status.textContent = 'Couldn’t verify the JPG. Nothing was downloaded. Try another browser.'
   } finally {
     $('#editor').inert = false
+  }
+}
+
+save.onclick = preview.onclick = exportPhoto
+$('#back').onclick = () => copy.close()
+copy.onclose = () => {
+  URL.revokeObjectURL(resultImage.src)
+  resultImage.removeAttribute('src')
+  prepared = null
+}
+$('#download').onclick = () => {
+  download(prepared)
+  instructions.textContent = 'Download requested. Check your browser’s downloads.'
+}
+// The system sheet needs a fresh tap after the asynchronous full-size render.
+share.onclick = async () => {
+  const file = prepared
+  share.disabled = true
+  try {
+    await navigator.share({files:[file]})
+    if (prepared !== file) return
+    countExport()
+    instructions.textContent = 'Photo handed to the system. Check your chosen destination.'
+  } catch (error) {
+    if (prepared !== file) return
+    instructions.textContent = error.name === 'AbortError'
+      ? 'Sharing canceled. Your edits are still here.'
+      : 'Sharing unavailable. Press and hold the photo or download the JPG.'
+  } finally {
+    share.disabled = false
   }
 }

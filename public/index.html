@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src blob: data: 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src blob: data: 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="./logo.svg">
 <title>Veilpic — Private face blur</title>
 <link rel="stylesheet" href="style.css">
@@ -34,7 +34,7 @@
 <path d="m186 23 6-10m1 19 12-4M26 101l-10 5" /></g></svg>
 <h2>Drop a photo here</h2>
 <button id="choose" class="primary"><svg><use href="#up"/></svg>Choose photo</button>
-<small>JPG, PNG or WebP</small>
+<small>JPG, PNG, WebP or HEIC</small>
 </div>
 </section>
 <section id="editor" hidden>
@@ -43,9 +43,13 @@
 <div id="stage"><canvas></canvas></div>
 <div class="controls"><button id="all">Blur all</button><label>Size <input type="range" min="1" max="2.5" step=".05" value="1" id="size"></label><button id="clear">Clear</button></div>
 <p id="count" aria-live="polite"></p>
-<div class="controls"><button id="reset">Start over</button><button class="primary" id="save"><svg style="transform:rotate(180deg)"><use href="#up"/></svg>Download JPG</button></div>
+<div class="controls" id="exports">
+  <button id="preview" disabled><svg><use href="#up"/></svg>Save or Share</button>
+  <button id="save" disabled><svg style="transform:rotate(180deg)"><use href="#up"/></svg>Download Photo</button>
+  <button id="reset">Start Over</button>
+</div>
 </section>
-<input id="file" hidden type="file" accept="image/jpeg,image/png,image/webp">
+<input id="file" hidden type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
 <div role="status" id="status"></div>
 <footer><span><svg><use href="#shield"/></svg> No uploads</span><span><svg><use href="#face"/></svg> Local blur</span><span><svg><use href="#photo"/></svg> Metadata replaced</span></footer>
 </main>
@@ -84,4 +88,15 @@
 <a href="https://github.com/pb-crackers/veilpic" target="_blank" rel="noopener noreferrer">Read the source on GitHub ↗</a>
 </section>
 <form method="dialog"><button class="primary">Got it</button></form></dialog>
+<dialog id="copy" aria-labelledby="copy-title">
+  <h2 id="copy-title">Your Blurred Photo</h2>
+  <p>Full-size JPG · Original metadata replaced</p>
+  <img id="result" alt="Preview of your blurred photo">
+  <p id="instructions" role="status"></p>
+  <button id="share" class="primary"><svg><use href="#up"/></svg>Share Photo</button>
+  <div class="controls">
+    <button id="download">Download JPG</button>
+    <button id="back">Back to Editing</button>
+  </div>
+</dialog>
 </body></html>

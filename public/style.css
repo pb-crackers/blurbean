@@ -75,3 +75,20 @@ body:has(#editor:not([hidden])) #story{display:none}
 #story footer{border-top:1px solid #d7cfed;padding-top:26px;margin-top:40px;gap:5px;font-size:16px;color:#413856}
 #story footer svg{width:17px;transform:rotate(-9deg)}
 #story footer a{color:#5834bc;font-weight:650;text-underline-offset:3px}
+
+#exports button,#copy button{min-height:44px}
+#exports #reset{background:none;border-color:transparent;text-decoration:underline;text-underline-offset:4px;color:#544969}
+#exports #save{background:#6946d7;color:white;border:0;font-size:16px;padding:14px 24px;box-shadow:0 4px 0 #452b99;order:-1}
+#copy{text-align:center}
+#copy img{display:block;width:auto;max-width:100%;max-height:42svh;height:auto;margin:auto;border-radius:12px}
+#copy .controls{justify-content:center;margin:16px auto 0}
+#share{margin:auto}
+#share[hidden]{display:none}
+@media (max-width:620px),(pointer:coarse){
+  #editor #exports{max-width:360px;gap:8px}
+  #editor #exports #preview{width:100%;background:#6946d7;color:white;border:0;font-size:17px;padding:14px;box-shadow:0 4px 0 #452b99;margin-bottom:6px}
+  #editor #exports #save{order:0;background:white;color:inherit;box-shadow:none;border:1px solid #dedbe4;padding:9px;font-size:14px}
+  #copy{padding:18px 12px}
+  #copy .controls{gap:4px}
+  #copy .controls button{padding:10px;font-size:13px}
+}
