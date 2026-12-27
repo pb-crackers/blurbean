@@ -6,16 +6,22 @@
 
 Blur your children's faces before sharing a photo. Veilpic runs in your browser, with no sign-in and no photo uploads.
 
-1. Choose a JPG, PNG or WebP photo.
-2. Tap the faces you want to blur, or choose **Blur all**. Check for missed faces, especially in groups.
-3. Choose **Draw** to trace around a missed face, name tag or school logo. Lift your finger or release the mouse to close the shape. **Undo shape** removes the most recent drawing.
-4. Adjust **Size** and check the edges. **Download JPG** saves a full-resolution copy and leaves the original untouched.
+1. **Choose Photo** opens a JPG, PNG, WebP or HEIC/HEIF image.
+2. Tap individual faces or choose **Blur All**. Pinch to zoom and pan with two fingers. Tap the zoom level to fit the photo again.
+3. Use **Draw** to trace any missed faces or identifying details. Lift your finger to close the shape. If no faces are found, Draw opens automatically. **Undo** reverses the last edit, including **Clear**.
+4. Review the edges and save a full-resolution JPG. The original stays untouched.
+
+### Saving to Photos
+
+On a phone, tap **Save or Share** to preview the cleaned JPG. Tap **Share Photo** to open your device’s share sheet. On iPhone, look for **Save Image**. On Android, choose a photos app if offered. Available destinations depend on the browser, operating system and installed apps. Canceling leaves your edits intact.
+
+If file sharing is unavailable, press and hold the preview for the browser's image options or use **Download JPG**. **Download Photo** also starts a regular file download directly from the editor. This may put the file in Downloads rather than the photo library.
 
 ## What stays private
 
 **Your photo stays on your device.** The site serves the editor and its models. The browser runs face detection, head tracing, blurring and export locally. No photo or face data goes to Cloudflare, an AI service or the app developer. There is no account, saved project or third-party analytics script. Cloudflare can see normal web request information such as your IP address.
 
-**One shared export count.** The first time the browser creates a protected JPG and starts a download for an opened photo, it sends an empty request to increment the home page total. The app stores one number. It sends no image, filename, face coordinates, metadata, cookies or user ID with the request. Repeat downloads of the same open photo don’t count again. Reopening it starts a new session.
+**One shared export count.** “Photos Blurred” counts the first download request or completed share handoff per opened photo. The browser sends an empty request to increment the home page total. A preview alone, a long press or a canceled share does not trigger that request. The app stores one number. It sends no image, filename, face coordinates, metadata, cookies or user ID with the request. Repeat downloads of the same open photo don’t count again. Reopening it starts a new session.
 
 The count is approximate. It starts when the counter goes live, refreshes every 15 seconds on the visible home page and cannot verify that a download finished. A counter outage never blocks export. Loading the editor, models and export module requires a connection unless they are cached. Missed increments are never queued. Anyone can call the public endpoint directly, so the figure cannot measure unique photos or people.
 
@@ -23,11 +29,13 @@ The count is approximate. It starts when the counter goes live, refreshes every 
 
 **Review before sharing.** Local AI can miss faces. Blur is a visual privacy aid and cannot guarantee anonymity. Clothing, reflections, backgrounds and the account that posts the photo can still identify people.
 
+HEIC/HEIF opens with the native browser decoder when available. Otherwise Veilpic loads [libheif-js](https://github.com/catdad-experiments/libheif-js) from the same site and decodes the primary still image in a local worker. Live Photo motion and HDR are not preserved.
+
 Supports images up to 32 megapixels and 16,384 pixels per side. Transparent areas become white.
 
 ## Nerd out
 
-Open **How privacy works → Nerd out** for the short version. The editor uses plain HTML, CSS and JavaScript with local machine learning and a small Rust module.
+Open **How Privacy Works → Nerd Out** for the short version. The editor uses plain HTML, CSS and JavaScript with local machine learning and a small Rust module.
 
 ```mermaid
 flowchart TD
@@ -40,7 +48,7 @@ flowchart TD
     Draw --> Blur
     Blur --> JPEG[Full-resolution JPG]
     JPEG --> Rust[Rust metadata cleanup]
-    Rust --> Save[Download]
+    Rust --> Save[Save or share]
   end
   Save -. Empty POST on first export .-> Counter[Shared count on Cloudflare]
 ```
@@ -84,6 +92,12 @@ With the local server running, use a second terminal. The fixture is the public-
 curl -fsSL https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png -o astronaut.png
 npx playwright install chromium webkit
 npm test
+node test-heic.mjs
+node test-pinch.mjs
 ```
+
+The browser suite stubs the OS share sheet to check cancellation, fallback, counter behavior and byte-for-byte equality with the download. Check the available save actions on target devices before release.
+
+The HEIF fallback uses [libheif](https://github.com/strukturag/libheif) via libheif-js. The install script copies its license to `public/libheif-license.txt`.
 
 Veilpic uses Google MediaPipe Tasks Vision, distributed under the [Apache License 2.0](public/mediapipe-license.txt).
