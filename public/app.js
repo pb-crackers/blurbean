@@ -323,7 +323,7 @@ $('#clear').onclick = () => { remember(); shapes.length = 0; faces = faces.filte
 function countExport() {
   const before = counted.size
   for (const blur of activeBlurs()) counted.add(blur)
-  if (counted.size>before) recordExport(counted.size-before)
+  if (counted.size>before) recordExport(counted.size-before,before===0)
 }
 
 function download(file) {

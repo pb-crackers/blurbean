@@ -25,7 +25,9 @@ On desktop or when file sharing is unavailable, **Download** saves the cleaned J
 
 **Beans Blurred** counts individual blurs across BlurBean. Each selected face or drawn area counts once per open photo, on a download request or completed share handoff. Save three blurs, add one and save again, and the total goes up by four. Canceled shares and repeat saves add nothing. Reopening the photo starts a new session.
 
-The browser sends only the number of new blurs. No image, filename, coordinates, metadata, cookies or user ID are included. The new total starts at zero because the previous counter recorded photos and cannot tell us how many blurs they contained.
+**Private Memories Scrubbed of Their Location Data** counts the first export per open photo, including exports from the original photo counter. All exported JPGs omit GPS tags, even when the original had none. The counter does not inspect the original for GPS data or check for visible location clues.
+
+The browser sends only the number of new blurs and whether this is the first export of the open photo. No image, filename, coordinates, metadata, cookies or user ID are included. The blur total starts at zero because the previous counter recorded photos and cannot tell us how many blurs they contained.
 
 The count is approximate. It starts when the counter goes live, refreshes every 15 seconds on the visible home page and cannot verify that a download finished. A counter outage never blocks export. Loading the editor, models and export module requires a connection unless they are cached. Missed increments are never queued. Anyone can call the public endpoint directly, so the figure cannot measure unique photos or people.
 
@@ -54,7 +56,7 @@ flowchart TD
     JPEG --> Rust[Rust metadata cleanup]
     Rust --> Save[Save or share]
   end
-  Save -. New blur count .-> Counter[Shared count on Cloudflare]
+  Save -. New blurs and first export flag .-> Counter[Shared count on Cloudflare]
 ```
 
 ### How a photo becomes a protected copy
@@ -71,7 +73,7 @@ Edits use a preview up to 1,400 pixels on its longest side. For a 4032 × 3024 p
 
 ### Verify the network traffic
 
-Open your browser's Network panel, choose a photo and export a copy. You’ll see requests for site files, models and WebAssembly. [The counter client](public/counter.js) reads `GET /api/blurs` and sends a bodyless `POST /api/blurs` with the number of new blurs in the `X-BlurBean` header. [The Worker](worker.js) accepts increments of 1 to 999 and rejects nonempty requests and uses a single SQLite-backed Durable Object to store the total. No image processing happens there.
+Open your browser's Network panel, choose a photo and export a copy. You’ll see requests for site files, models and WebAssembly. [The counter client](public/counter.js) reads `GET /api/blurs` and sends a bodyless `POST /api/blurs` with the number of new blurs in `X-BlurBean` and a 1 or 0 in `X-First-Export`. [The Worker](worker.js) accepts increments of 1 to 999 and rejects nonempty requests and uses a single SQLite-backed Durable Object to store the two totals. No image processing happens there.
 
 ## Run locally
 
