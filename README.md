@@ -4,7 +4,7 @@
 
 **Share the Moment. Protect Their Privacy.**
 
-[Open BlurBean](https://veilpic.pdougher9.workers.dev)
+[Open BlurBean](https://blurbean.pdougher9.workers.dev)
 
 Blur your children's faces before sharing a photo. BlurBean runs in your browser, with no sign-in and no photo uploads.
 

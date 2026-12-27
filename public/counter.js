@@ -6,7 +6,7 @@ async function update(increment = false) {
   try {
     const response = await fetch('/api/exports', {
       credentials:'omit', referrerPolicy:'origin', cache:'no-store',
-      ...(increment && {method:'POST', headers:{'X-Veilpic':'export'}, keepalive:true})
+      ...(increment && {method:'POST', headers:{'X-BlurBean':'export'}, keepalive:true})
     })
     if (!response.ok) return
     const {total} = await response.json()
