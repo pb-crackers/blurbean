@@ -12,7 +12,7 @@ for (const engine of [chromium,webkit]) {
     page.on('console',m=>{if(m.type()==='error')console.log(m.text())})
     const site = process.env.SITE ?? 'http://127.0.0.1:4178'
     const local = new URL(site).hostname === '127.0.0.1'
-    if (!local) await page.route('**/api/exports',route=>route.request().method()==='POST'
+    if (!local) await page.route('**/api/blurs',route=>route.request().method()==='POST'
       ? route.fulfill({json:{total:1}}) : route.continue())
     await page.goto(site)
     await page.waitForSelector('#total',{timeout:8000})
@@ -22,9 +22,9 @@ for (const engine of [chromium,webkit]) {
     assert.ok(total.y >= title.y+title.height && total.y+total.height < choose.y)
     assert.ok(choose.y+choose.height <= page.viewportSize().height)
     assert.ok(await page.isVisible('#story'))
-    const initial = await page.locator('#total strong').innerText()
+    const initial = await page.evaluate(()=>fetch('/api/blurs').then(r=>r.json()).then(data=>data.total))
     assert.equal(await page.locator('#steps li').count(),3)
-    assert.match(await page.innerText('#total'),/Photos? Blurred/)
+    assert.match(await page.innerText('#total'),/Beans? Blurred/)
     await page.click('#privacy')
     await page.click('#tech')
     assert.ok(await page.isVisible('#details'))
@@ -147,22 +147,28 @@ for (const engine of [chromium,webkit]) {
     assert.ok(!data.includes('PRIVATE_LOCATION'))
     assert.equal(data.readUInt16BE(4),62)
     assert.equal(data.toString('ascii',50,66),'Generic\0Cam 001\0')
-    if (local) await page.waitForFunction(value=>document.querySelector('#total strong').textContent!==value,initial,{timeout:4000})
+    if (local) await page.waitForFunction(value=>document.querySelector('#total strong').textContent===value.toLocaleString(),initial+2,{timeout:4000})
     const repeat = page.waitForEvent('download')
     await page.click('#save')
     await repeat
     assert.ok(requests.every(([,url])=>new URL(url).origin===site))
-    assert.deepEqual(requests.filter(([method])=>method!=='GET'),[['POST',site+'/api/exports',null]])
+    assert.deepEqual(requests.filter(([method])=>method!=='GET'),[['POST',site+'/api/blurs',null]])
+    await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false}))
+    // Undo restores the same two blurs. Only the additional area counts.
+    await page.click('#clear')
+    await page.click('#undo')
+    await page.locator('canvas').click({position:{x:30,y:30}})
+    await Promise.all([page.waitForEvent('download'),page.click('#save')])
+    if (local) await page.waitForFunction(value=>document.querySelector('#total strong').textContent===value.toLocaleString(),initial+3,{timeout:4000})
     await page.click('#reset')
     await page.setInputFiles('#file',{name:'photo.jpg',mimeType:'image/jpeg',buffer:data})
     await page.waitForSelector('#editor')
     const after = await detail()
     for (const i of [0,1,3,4]) assert.ok(after[i]<before[i]*.35)
     assert.deepEqual(await page.locator('canvas').evaluate(c=>[c.width,c.height]),[640,320])
-    await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false}))
     // Check preview coordinates against a full-size phone photo without sending test counts.
     await page.click('#reset')
-    await page.route('**/api/exports',route=>route.abort())
+    await page.route('**/api/blurs',route=>route.abort())
     await page.evaluate(async () => {
       const canvas = document.createElement('canvas')
       canvas.width=4032

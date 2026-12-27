@@ -23,7 +23,9 @@ On desktop or when file sharing is unavailable, **Download** saves the cleaned J
 
 **Your photo stays on your device.** The site serves the editor and its models. The browser runs face detection, head tracing, blurring and export locally. No photo or face data goes to Cloudflare, an AI service or the app developer. There is no account, saved project or third-party analytics script. Cloudflare can see normal web request information such as your IP address.
 
-**One shared export count.** “Photos Blurred” counts the first download request or completed share handoff per opened photo. The browser sends an empty request to increment the home page total. Preparing the file or canceling the share sheet does not trigger that request. The app stores one number. It sends no image, filename, face coordinates, metadata, cookies or user ID with the request. Repeat downloads of the same open photo don’t count again. Reopening it starts a new session.
+**Beans Blurred** counts individual blurs across BlurBean. Each selected face or drawn area counts once per open photo, on a download request or completed share handoff. Save three blurs, add one and save again, and the total goes up by four. Canceled shares and repeat saves add nothing. Reopening the photo starts a new session.
+
+The browser sends only the number of new blurs. No image, filename, coordinates, metadata, cookies or user ID are included. The new total starts at zero because the previous counter recorded photos and cannot tell us how many blurs they contained.
 
 The count is approximate. It starts when the counter goes live, refreshes every 15 seconds on the visible home page and cannot verify that a download finished. A counter outage never blocks export. Loading the editor, models and export module requires a connection unless they are cached. Missed increments are never queued. Anyone can call the public endpoint directly, so the figure cannot measure unique photos or people.
 
@@ -52,7 +54,7 @@ flowchart TD
     JPEG --> Rust[Rust metadata cleanup]
     Rust --> Save[Save or share]
   end
-  Save -. Empty POST on first export .-> Counter[Shared count on Cloudflare]
+  Save -. New blur count .-> Counter[Shared count on Cloudflare]
 ```
 
 ### How a photo becomes a protected copy
@@ -69,7 +71,7 @@ Edits use a preview up to 1,400 pixels on its longest side. For a 4032 × 3024 p
 
 ### Verify the network traffic
 
-Open your browser's Network panel, choose a photo and export a copy. You’ll see requests for site files, models and WebAssembly. [The counter client](public/counter.js) reads `GET /api/exports` and sends a bodyless `POST /api/exports` on the first export. [The Worker](worker.js) rejects nonempty requests and uses a single SQLite-backed Durable Object to store the total. No image processing happens there.
+Open your browser's Network panel, choose a photo and export a copy. You’ll see requests for site files, models and WebAssembly. [The counter client](public/counter.js) reads `GET /api/blurs` and sends a bodyless `POST /api/blurs` with the number of new blurs in the `X-BlurBean` header. [The Worker](worker.js) accepts increments of 1 to 999 and rejects nonempty requests and uses a single SQLite-backed Durable Object to store the total. No image processing happens there.
 
 ## Run locally
 
