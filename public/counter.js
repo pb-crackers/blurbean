@@ -6,14 +6,14 @@ async function update(increment = false) {
   try {
     const response = await fetch('/api/exports', {
       credentials:'omit', referrerPolicy:'origin', cache:'no-store',
-      ...(increment && {method:'POST', headers:{'X-Veilpic':'export'}, keepalive:true})
+      ...(increment && {method:'POST', headers:{'X-BlurBean':'export'}, keepalive:true})
     })
     if (!response.ok) return
     const {total} = await response.json()
     if (!Number.isSafeInteger(total) || total <= last) return
     const number = counter.querySelector('strong')
     number.textContent = total.toLocaleString()
-    counter.querySelector('span').textContent = total === 1 ? 'photo exported' : 'photos exported'
+    counter.querySelector('span').textContent = total === 1 ? 'Photo Blurred' : 'Photos Blurred'
     counter.hidden = false
     if (last >= 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       number.animate([{opacity:.3},{opacity:1}],{duration:500})

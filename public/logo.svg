@@ -1,4 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
-  <rect width="36" height="36" rx="11" fill="#7051db"/>
-  <path transform="translate(6 6)" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3M9 9v1m6-1v1m-6 4q3 4 6 0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#252137" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>BlurBean waving hello</title>
+  <path d="M47 84l-5 25H31m37-24 7 24h11M41 58Q20 53 9 72m83-16q18-4 20-23"/>
+  <g fill="#ad96ff"><path id="bean" d="M53 8C84 -1 105 29 98 57C92 84 65 103 37 93C10 83 17 48 41 48C52 48 54 42 46 38C31 30 35 13 53 8Z"/></g>
+  <path fill="#9073ef" stroke="none" d="M98 57C92 84 65 103 37 93Q28 89 25 80C47 98 87 77 99 47Q99 53 98 57Z"/>
+  <use href="#bean"/>
+  <path stroke="#fff" stroke-width="5" d="M52 21q5-6 15-5"/>
+  <g stroke="none">
+    <ellipse fill="#252137" cx="60" cy="52" rx="3.5" ry="5.5"/>
+    <ellipse fill="#252137" cx="82" cy="46" rx="3.5" ry="5.5"/>
+    <ellipse fill="#ffb2bd" cx="53" cy="62" rx="6" ry="3.5"/>
+    <ellipse fill="#ffb2bd" cx="88" cy="54" rx="5" ry="3.5"/>
+  </g>
+  <path stroke-width="3.5" d="M67 58q6 7 12-3"/>
 </svg>

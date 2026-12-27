@@ -17,7 +17,7 @@ export default {
     const increment = request.method === 'POST'
     if (!increment && request.method !== 'GET') return new Response(null,{status:405})
     if (increment && (request.headers.get('origin') !== url.origin ||
-        request.headers.get('x-veilpic') !== 'export' || (request.body && !(await request.body.getReader().read()).done))) {
+        request.headers.get('x-blurbean') !== 'export' || (request.body && !(await request.body.getReader().read()).done))) {
       return new Response(null,{status:403})
     }
     const total = await env.COUNTER.getByName('global').total(increment)

@@ -4,7 +4,8 @@ header,header a,button,footer,span,.controls,label{display:flex;align-items:cent
 header{justify-content:space-between;padding:26px 5%}
 header a{font-size:26px;font-weight:820;letter-spacing:-1.3px;color:inherit;text-decoration:none}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-a img{transform:rotate(-7deg)}
+header img{width:46px;height:46px}
+#home h1{font-size:clamp(36px,4.25vw,72px)}
 button{cursor:pointer;font:inherit;font-size:14px;font-weight:620;background:white;color:inherit;border:1px solid #dedbe4;padding:11px 17px;border-radius:40px}
 button:hover{background:#f0ebff}
 button:disabled{opacity:.55;cursor:default}
@@ -28,23 +29,32 @@ dialog p{font-size:16px}
 dialog::backdrop{background:#20183275}
 main:has(#editor:not([hidden])){padding-top:0}
 #editor h1{font-size:36px}
-#stage{position:relative;margin:auto;width:fit-content;overflow:hidden;border-radius:15px;cursor:crosshair;touch-action:manipulation}
+#stage{position:relative;margin:auto;width:fit-content;overflow:clip;border-radius:15px;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:auto;height:auto;max-width:min(90vw,960px);max-height:52svh}
 .mark,.mark:hover{position:absolute;border:0;background:transparent;transform:translate(-50%,-50%);padding:0;border-radius:20%}
 .mark[aria-pressed=false]{outline:2px dashed white;box-shadow:0 0 0 2px #413369}
 .mark:focus-visible{outline:3px solid #704ade}
 .controls{gap:16px;margin:18px auto;font-size:14px;flex-wrap:wrap}
-input{accent-color:#704ade;max-width:24vw}
+#photoView{position:relative}
+#stage.zoomed:not(.drawing){cursor:grab}
+#stage.zoomed:not(.drawing):active{cursor:grabbing}
+#editor button:not(.mark){min-height:44px}
+.zoom{display:flex}
+#editor .zoom button{width:44px;padding:0;font-size:20px}
+#editor #fit{width:48px;font-size:14px;border-radius:0;border-inline:none;font-variant-numeric:tabular-nums}
+#zoomIn{border-radius:0 24px 24px 0}
+#zoomOut{border-radius:24px 0 0 24px}
 #status:not(:empty){margin:18px auto;color:#5c38a6;font-weight:600}
+@media(max-width:865px){#home h1 em{display:block}}
+@media(max-width:360px){#privacy svg{display:none}}
 @media(max-width:620px){
-header{padding:18px 4%}header a{font-size:22px}#privacy{font-size:12px;padding:9px}
-main{padding-top:32px}h1{font-size:11vw}h1 em{display:block}p{font-size:16px}
+header{padding:18px 4%}header a{font-size:clamp(19px,5.6vw,22px);gap:4px}header img{width:38px;height:38px}#home h1{font-size:8.8vw}#privacy{font-size:12px;padding:9px;white-space:nowrap;gap:5px}
+main{padding-top:32px}p{font-size:16px}
 #drop{margin-top:26px;padding:22px 0 26px}.art{width:150px}
 footer{gap:12px;font-size:12px}span{gap:4px}.controls{gap:9px}button{padding:10px 12px}
 }
 
 .controls [aria-pressed=true]{color:#5834bc;background:#eee8ff;border-color:#af98ff}
-#stage.drawing{touch-action:none;user-select:none}
 .drawing .mark{display:none}
 #stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:white;stroke-width:2px;fill:#704ade44;filter:drop-shadow(0 0 2px #34236e)}
 @media(max-width:620px){#editor .controls{gap:6px;margin:12px auto}#editor .controls button:not(.primary){padding:9px;font-size:13px}#editor p{margin:10px auto}}
@@ -59,7 +69,6 @@ dialog p{margin:14px auto;font-size:15px}
 dialog a,.source{display:inline-block;text-underline-offset:4px;font-weight:650;font-size:15px;letter-spacing:0;color:#5834bc;justify-content:flex-start;margin:15px auto}
 @media(max-width:620px){
   dialog{padding:20px}
-  #editor button:not(.mark),#editor input{min-height:44px}
   #editor canvas{max-height:45svh}
   main{padding-top:18px}
   footer{margin-top:22px}
@@ -75,3 +84,40 @@ body:has(#editor:not([hidden])) #story{display:none}
 #story footer{border-top:1px solid #d7cfed;padding-top:26px;margin-top:40px;gap:5px;font-size:16px;color:#413856}
 #story footer svg{width:17px;transform:rotate(-9deg)}
 #story footer a{color:#5834bc;font-weight:650;text-underline-offset:3px}
+
+#exports button,#copy button{min-height:44px}
+#exports #reset{background:none;border-color:transparent;text-decoration:underline;text-underline-offset:4px;color:#544969}
+#exports #save{background:#6946d7;color:white;border:0;font-size:16px;padding:14px 24px;box-shadow:0 4px 0 #452b99;order:-1}
+#copy{text-align:center}
+#copy img{display:block;width:auto;max-width:100%;max-height:42svh;height:auto;margin:auto;border-radius:12px}
+#copy .controls{justify-content:center;margin:16px auto 0}
+#share{margin:auto}
+#share[hidden]{display:none}
+@media (max-width:620px),(pointer:coarse){
+  #editor #exports{max-width:360px;gap:8px}
+  #editor #exports #preview{width:100%;background:#6946d7;color:white;border:0;font-size:17px;padding:14px;box-shadow:0 4px 0 #452b99;margin-bottom:6px}
+  #editor #exports #save{order:0;background:white;color:inherit;box-shadow:none;border:1px solid #dedbe4;padding:9px;font-size:14px}
+  #copy{padding:18px 12px}
+  #copy .controls{gap:4px}
+  #copy .controls button{padding:10px;font-size:13px}
+}
+
+body:has(#editor:not([hidden])) #steps{display:none}
+#steps{max-width:960px;margin:auto;padding:28px 24px;text-align:center}
+#steps h2{font-size:clamp(30px,4vw,42px);letter-spacing:-.04em}
+#steps ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:32px;padding:0;margin:28px 0 0}
+#steps li{position:relative;counter-increment:step}
+#steps svg{width:144px;height:auto;stroke:#252137;stroke-width:2.8}
+#steps h3{font-size:20px;letter-spacing:-.03em;margin:6px 0}
+#steps h3::before{content:counter(step);display:inline-block;text-align:center;background:#6946d7;color:white;border-radius:50%;font-size:15px;line-height:25px;width:25px;margin-right:8px;vertical-align:2px}
+#steps p{font-size:16px;max-width:28ch;margin:0 auto;text-wrap:pretty}
+@media(min-width:801px){
+  #steps li:not(:last-child)::after{position:absolute;top:44px;left:calc(100% + 16px);transform:translateX(-50%);content:"";width:30%;height:32px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 28' fill='none' stroke='%23704ade' stroke-linecap='round' stroke-width='2.5'%3E%3Cpath d='M2 22Q40 -7 80 19' stroke-dasharray='4 7'/%3E%3Cpath d='M69 21l12 -1 -4 -12'/%3E%3C/svg%3E")}
+}
+@media(max-width:800px){
+  #steps ol{max-width:440px;grid-template-columns:1fr;margin:24px auto 0;gap:24px;text-align:left}
+  #steps li{display:grid;grid-template-columns:28% 1fr;column-gap:14px}
+  #steps svg{width:100%;grid-row:span 2;align-self:center}
+  #steps h3{font-size:18px;align-self:end;margin:0 0 5px}
+  #steps p{font-size:15px;max-width:none;margin:0}
+}
