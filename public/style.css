@@ -65,7 +65,7 @@ main:has(#home[hidden]) + #total{display:none}
 dialog{max-height:90svh;overscroll-behavior:contain}
 dialog .controls{justify-content:flex-start;margin:0 0 20px;gap:8px}
 dialog p{margin:14px auto;font-size:15px}
-dialog a,.source{display:inline-block;text-underline-offset:4px;font-weight:650;font-size:15px;letter-spacing:0;color:#5834bc;justify-content:flex-start;margin:15px auto}
+dialog a{display:inline-block;text-underline-offset:4px;font-weight:650;font-size:15px;letter-spacing:0;color:#5834bc;justify-content:flex-start;margin:15px auto}
 @media(max-width:620px){
   dialog{padding:20px}
   #editor canvas{max-height:clamp(55svh,100svh - 290px,72svh)}
@@ -79,12 +79,18 @@ dialog a,.source{display:inline-block;text-underline-offset:4px;font-weight:650;
 }
 body:has(#editor:not([hidden])) #story{display:none}
 #story{background:#f1edff;border-top:1px solid #e2dcf4;margin-top:clamp(20px,6vh,80px);padding:clamp(42px,6vw,84px) 24px 32px}
-#story article{max-width:630px;margin:auto}
+#story article{max-width:964px;margin:auto;display:grid;grid-template-columns:1fr 33%;gap:7%;align-items:center}
 #story h2{font-size:clamp(36px,4vw,52px);letter-spacing:-.04em;line-height:1.12}
-#story h3{font-size:clamp(22px,3vw,26px);letter-spacing:-.03em;margin:36px 0 0;line-height:1.25}
-#story p{color:#49435b;line-height:1.6;margin:14px 0}
-#story .source{margin:4px 0}
-#story footer{border-top:1px solid #d7cfed;padding-top:26px;margin-top:40px;gap:5px;font-size:16px;color:#413856}
+#story p{color:#49435b;line-height:1.55;margin:16px 0 0}
+#story figure{position:relative;background:white;border:3px solid #252137;border-radius:10px;box-shadow:5px 6px #252137;padding:12px 12px 0;margin:0;transform:rotate(4deg)}
+#story figure::before{content:"";position:absolute;top:-14px;left:31%;width:38%;height:30px;background:#ffda72;border:2px solid #252137;transform:rotate(-9deg)}
+#story img{display:block;width:100%;height:auto;border:2px solid #252137;border-radius:4px}
+#story figure svg{display:block;width:34px;height:28px;margin:10px auto}
+@media(max-width:760px){
+  #story article{display:block;max-width:530px}
+  #story figure{width:min(85%,290px);margin:44px auto 0}
+}
+#story footer{max-width:964px;margin-inline:auto;border-top:1px solid #d7cfed;padding-top:26px;margin-top:40px;gap:5px;font-size:16px;color:#413856}
 #story footer svg{width:17px;transform:rotate(-9deg)}
 #story footer a{color:#5834bc;font-weight:650;text-underline-offset:3px}
 
