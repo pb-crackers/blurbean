@@ -1,0 +1,28 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+
+const browser = await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+try {
+  const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+  await page.goto(process.env.SITE ?? 'http://127.0.0.1:4178')
+  await page.setInputFiles('#file','astronaut.png')
+  await page.waitForSelector('#editor')
+  const cdp = await page.context().newCDPSession(page)
+  for (const mode of ['#tap','#draw']) {
+    await page.tap(mode)
+    const box = await page.locator('#stage').boundingBox()
+    const touch = (type,...xs)=>cdp.send('Input.dispatchTouchEvent',{
+      type, touchPoints:xs.map((x,i)=>({x:box.x+x*box.width,y:box.y+box.height*.3,id:i+1}))
+    })
+    await touch('touchStart',.4)
+    await touch('touchStart',.4,.6)
+    for (let i=1; i<=10; i++) await touch('touchMove',.4-i*.025,.6+i*.025)
+    await touch('touchEnd')
+    assert.ok((await page.locator('canvas').boundingBox()).width>box.width*3)
+    assert.ok(await page.isDisabled('#undo'),'Pinching must not edit a face or draw a shape')
+    await page.tap('#fit')
+    assert.ok(await page.isDisabled('#zoomOut'))
+  }
+} finally {
+  await browser.close()
+}

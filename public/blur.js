@@ -54,7 +54,7 @@ function outline(labels, face, faces, side) {
 }
 
 function distances(mask) {
-  // Distance from the silhouette lets the slider expand the edge without stretching it.
+  // Feather outside the silhouette so its interior stays fully covered.
   const distance = Float32Array.from(mask, v => v === 2 ? N : 0)
   for (const direction of [1,-1]) {
     for (let i=0; i<distance.length; i++) {
@@ -129,14 +129,12 @@ export function makeHead(photo, face, faces) {
   c.putImageData(soft,0,0)
   c.drawImage(patch,0,0,64,64,0,0,N,N)
   const image = c.getImageData(0,0,N,N)
-  return (ctx,size) => {
-    for (let p=0; p<distance.length; p++) {
-      const x = p%N, y = Math.floor(p/N)
-      const edge = Math.min(x,y,N-1-x,N-1-y)
-      const a = Math.max(0,Math.min(1,(8+48*(size-1)-distance[p])/7,edge/8))
-      image.data[4*p+3] = 255*a*a*(3-2*a)
-    }
-    c.putImageData(image,0,0)
-    ctx.drawImage(patch,left,top,side,side)
+  for (let p=0; p<distance.length; p++) {
+    const x = p%N, y = Math.floor(p/N)
+    const edge = Math.min(x,y,N-1-x,N-1-y)
+    const a = Math.max(0,Math.min(1,(8-distance[p])/7,edge/8))
+    image.data[4*p+3] = 255*a*a*(3-2*a)
   }
+  c.putImageData(image,0,0)
+  return ctx => ctx.drawImage(patch,left,top,side,side)
 }

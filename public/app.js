@@ -3,7 +3,8 @@ import {makeHead, prepareHeads} from './blur.js'
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas')
 const stage = $('#stage'), status = $('#status'), save = $('#save')
-const shapes = []
+const view = $('#photoView'), edits = []
+let shapes = []
 let photo, detector, faces = [], busy = false
 let counted = false
 function showDetails(technical) {
@@ -85,7 +86,8 @@ async function load(file) {
     canvas.height = Math.max(1,Math.round(photo.height*scale))
     const [detection, tracing] = await Promise.allSettled([detect(scale),prepareHeads()])
     faces = detection.value ?? []
-    if (!faces.length) status.textContent = 'Tap the photo to blur a missed face.'
+    setDraw(!faces.length)
+    if (!faces.length) status.textContent = 'No faces detected. Draw around the area you want to blur.'
     else if (tracing.status === 'rejected') status.textContent = 'Head tracing unavailable. Check the approximate blur areas.'
     else status.textContent = ''
     $('#home').hidden = true
@@ -101,14 +103,16 @@ async function load(file) {
 
 function reset() {
   counted = false
-  shapes.length = 0
+  edits.length = 0
+  shapes = []
+  pointers.clear()
+  setZoom(1)
   setDraw(false)
   photo?.close()
   photo = null
   faces = []
   canvas.width = canvas.height = 1
-  stage.replaceChildren(canvas)
-  $('#size').value = 1
+  view.replaceChildren(canvas)
   $('#editor').hidden = true
   $('#home').hidden = false
   status.textContent = ''
@@ -120,41 +124,43 @@ function paint(target) {
   ctx.fillStyle = 'white'
   ctx.fillRect(0,0,photo.width,photo.height)
   ctx.drawImage(photo,0,0)
-  const size = Number($('#size').value)
   for (const face of faces) {
     if (!face.on) continue
     face.paint ??= makeHead(photo,face,faces)
-    face.paint(ctx,size)
+    face.paint(ctx)
   }
-  for (const draw of shapes) draw(ctx,size)
+  for (const draw of shapes) draw(ctx)
 }
 
 function render() {
-  if (status.textContent.startsWith("Copy ready")) status.textContent = ""
   const {width:w,height:h} = photo
   paint(canvas)
-  stage.replaceChildren(canvas)
+  view.replaceChildren(canvas)
   faces.forEach((face,i) => {
     const {x,y,on,r} = face
     const mark = document.createElement('button')
     mark.className = 'mark'
-    mark.setAttribute('aria-label','Blur face '+(i+1))
+    mark.setAttribute('aria-label','Blur Face '+(i+1))
     mark.setAttribute('aria-pressed',on)
     Object.assign(mark.style,{left:x/w*100+'%',top:y/h*100+'%',width:2*r/w*100+'%',height:2*r/h*100+'%'})
     mark.onclick = event => {
       event.stopPropagation()
+      remember()
       if (face.manual) faces.splice(i,1)
       else face.on = !on
       render()
-      if (!event.detail) stage.children[i+1]?.focus()
+      if (!event.detail) view.children[i+1]?.focus()
     }
-    stage.append(mark)
+    view.append(mark)
   })
-  $('#undo').disabled = !shapes.length
+  $('#undo').disabled = !edits.length
   const n = faces.filter(f=>f.on).length + shapes.length
-  $('#count').textContent = n+' blurred · '+(faces.some(f=>f.on && f.fallback)
+  const label = shapes.length ? (n === 1 ? 'Area' : 'Areas') : (n === 1 ? 'Face' : 'Faces')
+  $('#count').textContent = n+' '+label+' Blurred · '+(faces.some(f=>f.on && f.fallback)
     ? 'Approximate outline used. Check coverage.' : 'Check all faces before sharing.')
   save.disabled = !n
+  $('#preview').disabled = save.disabled
+  $('#clear').disabled = !n
   $('#all').disabled = faces.every(f=>f.on)
 }
 let points, guide
@@ -164,28 +170,106 @@ function setDraw(active) {
   stage.classList.toggle('drawing',active)
   $('#tap').setAttribute('aria-pressed',!active)
   $('#draw').setAttribute('aria-pressed',active)
-  $('#hint').textContent = active ? 'Trace around an area. Release to close and blur it.' : 'Tap a face to blur it or draw around a missed area.'
+  $('#hint').textContent = active ? 'Trace an area to blur it. Use two fingers to zoom or pan.' : 'Tap a face to blur it. Pinch to zoom or drag to pan.'
 }
 $('#tap').onclick = () => setDraw(false)
 $('#draw').onclick = () => setDraw(true)
-$('#undo').onclick = () => { shapes.pop(); render() }
+// Save selections and reusable mask references, never copies of the full photo.
+function remember() {
+  edits.push({faces:faces.map(face=>({...face})), shapes:shapes.slice()})
+  status.textContent = ''
+}
+$('#undo').onclick = () => {
+  const previous = edits.pop()
+  faces = previous.faces
+  shapes = previous.shapes
+  status.textContent = ''
+  render()
+}
+
+// Transform only the preview. Markers, taps and strokes stay in image coordinates.
+let zoom = 1, panX = 0, panY = 0, moved = false
+const pointers = new Map()
+function setZoom(value, x=0, y=0) {
+  zoom = Math.min(6,Math.max(1,value))
+  const limitX = stage.clientWidth * (zoom-1)/2
+  const limitY = stage.clientHeight * (zoom-1)/2
+  panX = Math.max(-limitX,Math.min(limitX,x))
+  panY = Math.max(-limitY,Math.min(limitY,y))
+  view.style.transform = 'translate('+panX+'px,'+panY+'px) scale('+zoom+')'
+  stage.classList.toggle('zoomed',zoom>1)
+  $('#fit').textContent = +zoom.toFixed(1)+'×'
+  $('#fit').disabled = $('#zoomOut').disabled = zoom === 1
+  $('#zoomIn').disabled = zoom === 6
+}
+$('#zoomIn').onclick = () => {
+  const factor = Math.min(2,6/zoom)
+  setZoom(zoom*factor,panX*factor,panY*factor)
+}
+$('#zoomOut').onclick = () => setZoom(zoom/2,panX/2,panY/2)
+$('#fit').onclick = () => setZoom(1)
+stage.onkeydown = event => {
+  const step = {ArrowLeft:[48,0],ArrowRight:[-48,0],ArrowUp:[0,48],ArrowDown:[0,-48]}[event.key]
+  if (zoom>1 && step) {
+    event.preventDefault()
+    setZoom(zoom,panX+step[0],panY+step[1])
+  }
+}
+new ResizeObserver(()=>setZoom(zoom,panX,panY)).observe(stage)
+stage.onpointerdown = event => {
+  if (event.button !== 0 || pointers.size >= 2) return
+  event.target.setPointerCapture(event.pointerId)
+  moved = pointers.size > 0
+  pointers.set(event.pointerId,event)
+  if (moved) {
+    points = null
+    guide?.remove()
+  }
+}
+stage.onpointermove = event => {
+  const last = pointers.get(event.pointerId)
+  if (!last) return
+  if (points) {
+    pointers.set(event.pointerId,event)
+    return
+  }
+  const dx = event.clientX-last.clientX, dy = event.clientY-last.clientY
+  if (pointers.size === 2) {
+    const other = [...pointers.values()].find(p=>p!==last)
+    const distance = p=>Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY)
+    const next = Math.max(1,Math.min(6,zoom*distance(event)/Math.max(1,distance(last))))
+    const rect = stage.getBoundingClientRect()
+    // Keep the stationary finger over the same point while the other moves.
+    const x = other.clientX-rect.left-rect.width/2
+    const y = other.clientY-rect.top-rect.height/2
+    setZoom(next,x+(panX-x)*next/zoom,y+(panY-y)*next/zoom)
+  } else if (zoom>1) {
+    if (!moved && Math.hypot(dx,dy)<5) return
+    moved = true
+    setZoom(zoom,panX+dx,panY+dy)
+  }
+  pointers.set(event.pointerId,event)
+}
+stage.onpointerup = stage.onpointercancel = event => pointers.delete(event.pointerId)
+stage.addEventListener('click',event=>{
+  if (event.detail && moved) event.stopPropagation()
+},true)
 
 function addPoint(event) {
   const rect = canvas.getBoundingClientRect()
   const x = Math.max(0,Math.min(rect.width,event.clientX-rect.left))
   const y = Math.max(0,Math.min(rect.height,event.clientY-rect.top))
   const point = guide.createSVGPoint()
-  point.x = x
-  point.y = y
+  point.x = x/zoom
+  point.y = y/zoom
   guide.firstChild.points.appendItem(point)
   points.push([x*photo.width/rect.width,y*photo.height/rect.height])
 }
 canvas.onpointerdown = event => {
   if (!stage.classList.contains('drawing') || !event.isPrimary || event.button !== 0) return
-  canvas.setPointerCapture(event.pointerId)
   guide = document.createElementNS('http://www.w3.org/2000/svg','svg')
   guide.append(document.createElementNS(guide.namespaceURI,'polygon'))
-  stage.append(guide)
+  view.append(guide)
   points = []
   addPoint(event)
 }
@@ -209,7 +293,10 @@ canvas.onpointerup = event => {
   path.closePath()
   const r = Math.max(right-left,bottom-top)*.4
   const paint = r>1 && makeHead(photo,{x:(left+right)/2,y:(top+bottom)/2,r,path},faces)
-  if (paint) shapes.push(paint)
+  if (paint) {
+    remember()
+    shapes.push(paint)
+  }
   status.textContent = paint ? '' : 'Trace around the area you want to blur.'
   points = null
   render()
@@ -217,14 +304,13 @@ canvas.onpointerup = event => {
 canvas.onclick = event => {
   if (stage.classList.contains('drawing')) return
   const rect = canvas.getBoundingClientRect()
-  faces.push({x:event.offsetX*photo.width/rect.width,y:event.offsetY*photo.height/rect.height,r:Math.min(photo.width,photo.height)*.105,on:true,manual:true})
-  status.textContent = ''
+  remember()
+  faces.push({x:(event.clientX-rect.left)*photo.width/rect.width,y:(event.clientY-rect.top)*photo.height/rect.height,r:Math.min(photo.width,photo.height)*.105,on:true,manual:true})
   render()
 }
-$('#size').oninput = render
 $('#reset').onclick = reset
-$('#all').onclick = () => { faces.forEach(f=>f.on=true); render() }
-$('#clear').onclick = () => { shapes.length = 0; faces = faces.filter(f=>!f.manual); faces.forEach(f=>f.on=false); render() }
+$('#all').onclick = () => { remember(); faces.forEach(f=>f.on=true); render() }
+$('#clear').onclick = () => { remember(); shapes.length = 0; faces = faces.filter(f=>!f.manual); faces.forEach(f=>f.on=false); render() }
 
 save.onclick = async () => {
   $('#editor').inert = true
