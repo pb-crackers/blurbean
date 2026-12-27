@@ -59,6 +59,8 @@ footer{gap:12px;font-size:12px}span{gap:4px}.controls{gap:9px}button{padding:10p
 #total{font-size:clamp(17px,2vw,24px);font-weight:600;color:#6946d7;margin:0 auto 16px;padding:24px 16px;text-align:center;background:#f0ebff;line-height:1.2;text-wrap:balance}
 main:has(#home[hidden]) + #total{display:none}
 .intro{max-width:48ch;margin:12px auto 0;text-wrap:balance}
+.intro em{position:relative;font-weight:800}
+.intro em::after{content:"";position:absolute;left:-6%;top:90%;width:112%;height:.38em;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 10' preserveAspectRatio='none'%3E%3Cpath d='M2 7Q22 1 49 3Q34 4 16 8' fill='none' stroke='%23704ade' stroke-width='3.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 #total strong{font-size:1.65em;line-height:1.1;vertical-align:-.08em;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 #total span{display:inline}
 #total small{display:block;color:#5e5475;margin-top:5px;font-size:clamp(13px,1.4vw,16px);font-weight:500;letter-spacing:0}
