@@ -1,12 +1,13 @@
 import { DurableObject } from 'cloudflare:workers'
 
 export class ExportCounter extends DurableObject {
-  total(increment) {
+  total(increment,first) {
     const kv = this.ctx.storage.kv
-    const value = kv.get('blurs') ?? 0
-    if (!increment) return value
-    kv.put('blurs',value+increment)
-    return value+increment
+    const total = (kv.get('blurs') ?? 0) + increment
+    const photos = (kv.get('exports') ?? 0) + Number(first)
+    if (increment) kv.put('blurs',total)
+    if (first) kv.put('exports',photos)
+    return {total,photos}
   }
 }
 
@@ -21,7 +22,8 @@ export default {
         !/^[1-9][0-9]{0,2}$/.test(count) || (request.body && !(await request.body.getReader().read()).done))) {
       return new Response(null,{status:403})
     }
-    const total = await env.COUNTER.getByName('global').total(post ? Number(count) : 0)
-    return Response.json({total},{headers:{'Cache-Control':'no-store'}})
+    const first = post && request.headers.get('x-first-export') === '1'
+    const totals = await env.COUNTER.getByName('global').total(post ? Number(count) : 0,first)
+    return Response.json(totals,{headers:{'Cache-Control':'no-store'}})
   }
 }

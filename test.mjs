@@ -13,7 +13,7 @@ for (const engine of [chromium,webkit]) {
     const site = process.env.SITE ?? 'http://127.0.0.1:4178'
     const local = new URL(site).hostname === '127.0.0.1'
     if (!local) await page.route('**/api/blurs',route=>route.request().method()==='POST'
-      ? route.fulfill({json:{total:1}}) : route.continue())
+      ? route.fulfill({json:{total:1,photos:1}}) : route.continue())
     await page.goto(site)
     await page.waitForSelector('#total',{timeout:8000})
     const total = await page.locator('#total').boundingBox()
@@ -22,7 +22,12 @@ for (const engine of [chromium,webkit]) {
     assert.ok(total.y >= title.y+title.height && total.y+total.height < choose.y)
     assert.ok(choose.y+choose.height <= page.viewportSize().height)
     assert.ok(await page.isVisible('#story'))
-    const initial = await page.evaluate(()=>fetch('/api/blurs').then(r=>r.json()).then(data=>data.total))
+    const {total:initial,photos} = await page.evaluate(()=>fetch('/api/blurs').then(r=>r.json()))
+    const photoLine = n=>n===1 ? '1 Private Memory Scrubbed of Its Location Data' : n.toLocaleString()+' Private Memories Scrubbed of Their Location Data'
+    for (const part of ['strong','span']) {
+      assert.equal(await page.locator('#total '+part).evaluate(el=>getComputedStyle(el).color),'rgb(105, 70, 215)')
+    }
+    assert.equal(await page.innerText('#total small'),photoLine(photos))
     assert.equal(await page.locator('#steps li').count(),3)
     assert.match(await page.innerText('#total'),/Beans? Blurred/)
     await page.click('#privacy')
@@ -148,6 +153,7 @@ for (const engine of [chromium,webkit]) {
     assert.equal(data.readUInt16BE(4),62)
     assert.equal(data.toString('ascii',50,66),'Generic\0Cam 001\0')
     if (local) await page.waitForFunction(value=>document.querySelector('#total strong').textContent===value.toLocaleString(),initial+2,{timeout:4000})
+    if (local) assert.equal(await page.innerText('#total small'),photoLine(photos+1))
     const repeat = page.waitForEvent('download')
     await page.click('#save')
     await repeat
@@ -160,6 +166,7 @@ for (const engine of [chromium,webkit]) {
     await page.locator('canvas').click({position:{x:30,y:30}})
     await Promise.all([page.waitForEvent('download'),page.click('#save')])
     if (local) await page.waitForFunction(value=>document.querySelector('#total strong').textContent===value.toLocaleString(),initial+3,{timeout:4000})
+    if (local) assert.equal(await page.innerText('#total small'),photoLine(photos+1))
     await page.click('#reset')
     await page.setInputFiles('#file',{name:'photo.jpg',mimeType:'image/jpeg',buffer:data})
     await page.waitForSelector('#editor')
